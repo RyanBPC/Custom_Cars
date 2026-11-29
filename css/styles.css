@@ -789,6 +789,18 @@ table.prices td.none{color:var(--muted);text-align:left}
 .flow-steps button[aria-selected="true"]{color:var(--fg);border-top-color:var(--accent)}
 .flow-steps button[aria-selected="true"] b{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .garage-all{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.cmp-tick{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;min-height:32px}
+.cmp-tick input{width:18px;height:18px;accent-color:var(--accent,#4cc2ff)}
+.cmp-box{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.cmp-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.cmp-head h2{margin:0;font-size:20px}
+.cmp-hint{margin:0;color:var(--muted)}
+.cmp-scroll{overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;font-size:14px}
+.cmp th,.cmp td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+.cmp thead th{border-top:0;font-size:15px}
+.cmp thead small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.cmp tbody th{color:var(--muted);font-weight:500;white-space:nowrap}
 .price-cats{border-bottom:0;margin-bottom:10px}
 
 /* Light options menu next to the Lights button (js/spin-view.js) */
