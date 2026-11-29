@@ -508,7 +508,8 @@ const PRICE_Q=/\bhow much\b(?!\s+(?:power|bhp|hp|horse ?power|torque|faster|quic
 const ADD_IT=/^\s*(?:yes|yeah|yep|yup|go on|ok(?:ay)?|sure|go for it|do it|let'?s do it|add (?:it|that|them|those)(?: on| to (?:it|the car))?|fit (?:it|that|them|those)|i'?ll (?:take|have) (?:it|that|them))\b[\s!.,]*(?:then|please|pls|thanks)?[\s!.]*$/;
 /* Plain questions ("what is a remap", "how fast is it now", "is it road legal") get an answer, nothing is fitted.
    "add it" straight after a "what is" question fits that part (same as a price question). */
-const SPEED_Q=/\bhow (?:fast|quick)\b|\bhow (?:much|many) (?:power|bhp|hp|horse ?power|torque)\b|\bwhat(?:'s| is|s) (?:the |its |my )?(?:power|bhp|0-62|0 to 62|top speed)\b/;
+const SPEED_Q=/\bhow (?:fast|quick)\b|\bhow (?:much|many) (?:power|bhp|hp|horse ?power|torque)\b|\bwhat(?:'s| is|s) (?:the |its |my )?(?:power|bhp|0-62|0 to 62|top speed)\b|\bwhat (?:bhp|hp|horse ?power|power)\b(?! (?:upgrade|mods?|parts?|kit))|^\s*(?:bhp|hp|horse ?power|power)\s*\?/;
+/* "what bhp is it", "what power does it have", "hp?": the same spec answer, nothing fitted (Car #260). */
 /* "0-60 time", "what is 0-62", "whats the top speed", "vmax": a speed question even without "how" or "?" (Car #110). */
 const SPEED_TOPIC=/(?:^|\s)0 ?(?:-|to) ?6[02](?:mph)?\b|\bzero to (?:sixty|60|62)\b|\btop ?speed\b|\bv ?max\b/;
 /* "is it fast", "is my car quick", "is the golf slow": a speed question, nothing is fitted (Car #128). */
