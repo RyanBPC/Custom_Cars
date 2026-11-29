@@ -115,10 +115,15 @@ const WHEEL_BRAND_RE=/\b(te ?37s?|volk(?:s| rays?)?|rays (?=wheels?|rims?|alloys
 // "Steel wheels" / "steel rims" are steelies, the same extra as "add steelies", not alloys (Car #241). "Stainless steel" stays an exhaust word.
 const STEEL_WHEEL_RE=/\b(?<!stainless )steel (?:wheels?|rims?)\b/g;
 function wheelBrands(t){return t.replace(STEEL_WHEEL_RE,"steelies").replace(WHEEL_BRAND_RE,m=>/^te ?37/.test(m)?" te37 5-spoke wheels ":` ${m} wheels `);}
+const SEAT_COL=[...COLOURS.map(x=>x[0]),"tan","cream","beige","oxblood"].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[-]/g,"\\-")).join("|");
+const SEAT_MAT=String.raw`(?:\s+(leather|alcantara|suede))?`;
+const SEAT_COLOUR_RE=new RegExp(String.raw`\b(?:(?:make|paint|do|change|turn|colou?r|dye|have)\s+(?:the\s+|my\s+|its\s+)?(?:interior|seats?|upholstery|cabin)\s+(?:(?:to|in)\s+)?(${SEAT_COL})${SEAT_MAT}|(?:re-?trim|re-?upholster|re-?cover|trim)\s+(?:the\s+|my\s+|its\s+)?(?:interior|seats?)\s+(?:in\s+)?(${SEAT_COL})${SEAT_MAT})\b`,"g");
 function planParts(text){
   let t=" "+fixTypos(wheelBrands(text.toLowerCase()))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
+  // "Make the seats red", "make the interior red", "retrim the seats in red leather": the red leather Seat covers, like "red interior" (Car #279).
+  t=t.replace(SEAT_COLOUR_RE,(m,c1,m1,c2,m2)=>" "+(c1||c2)+" "+(m1||m2||"leather")+" seats ");
   t=t.replace(/\b(?:an?\s+|some\s+)?(?:air\s+)?scoops?\s+(?:on|onto|in|for)\s+(?:the\s+|my\s+|its\s+)?(bonnet|hood|roof)\b/g," $1 scoop ")
      .replace(/\bcarbon(?:[- ]fib(?:re|er))?\s+(?:front\s+)?lips?\b(?!\s*(?:spoilers?|kits?))/g," carbon front lip ")
   // "Pop and bang map", "pop n bang tune", "pop & bang": the same as "pops and bangs" (Car #276).
