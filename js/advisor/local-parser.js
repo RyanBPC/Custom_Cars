@@ -195,6 +195,17 @@ function planParts(text){
   if(RESET_RE.test(t)){reset=true;t=t.replace(RESET_RE," ");}
   // UK slang is read before the removal rule, so the "delete"/"remove" in these doesn't take parts off.
   const notes=[...hiddenNote];
+  // "Black out the windscreen" can't be done on a UK road car: fit nothing, give the 75% rule, point at the sun strip (Car #295).
+  const SCREEN_BLACK_RE=/\b(?:black(?:ed)?[- ]?out|blacken|limo(?:\s+tint)?)\s+(?:the\s+|my\s+|its\s+)?(?:front\s+)?windscreen\b|\bwindscreen\s+(?:blacked[- ]?out|black[- ]?out|limo(?:\s+tint(?:ed)?)?)\b/g;
+  if(SCREEN_BLACK_RE.test(t)){t=t.replace(SCREEN_BLACK_RE," ");notes.push("The windscreen can't be blacked out: UK law says it must let through at least 75% of light (front side windows 70%), so a dark screen is a fine and an MOT fail. A dark sun strip across the top is allowed: say \"add a sun strip\".");}
+  // "Murdered out" / a bare "blacked out" (no part named after it) is the all-black look: matte black, no chrome, black wheels (Car #295).
+  // "Blacked out grille", "blacked out windows", "black out the chrome" keep their own meaning.
+  let murdered=false;
+  // The typo fixer has already turned "blacked" into "black", so a bare "black out" counts only with nothing, "and"/"please" or "the car" after it.
+  t=t.replace(/\b(?:(?:fully|full|completely|totally)\s+)?(murder(?:ed)?[- ]?out|black(?:ed)?[- ]out)\b(?:\s+(?:look|style|build|golf|(?:the\s+)?(?:whole\s+)?car))?(\s+(?:the\s+|my\s+|its\s+)?([a-z-]+))?/g,(m,k,tail,w)=>{
+    if(!/^murder/.test(k)&&w&&!/^(?:and|please|with|for|on|but|then|plus)$/.test(w)) return m;
+    murdered=true; return " matte black wrap, chrome delete, black badges and black wheels "+(tail||"");});
+  if(murdered) notes.push("That's the murdered-out look: everything black, so a matte black wrap, no chrome and black wheels.");
   if(rBadge&&!rBadgeOff) notes.push("R badges on a car that isn't an R are legal, but tell your insurer (it's a modification) and some buyers are put off by fake badges. Say \"golf r look\" for the R's wheels, skirts and quad tips too.");
   if(rLook) notes.push(rLook==="r"?"That's the Golf R look: quad exhaust tips, side skirts and 19 inch silver wheels. It's the look only, not the R's 4Motion engine; say \"stage 2\" for more power, or \"make it lapiz blue\" for the R's best-known colour.":"That's the R-Line look (VW's sporty-looking trim): side skirts and 19 inch silver wheels. Say \"golf r look\" to add the R's quad exhaust tips too.");
   // A wheel refurb or kerb-rash repair keeps the car's own wheels (Car #132): the clause is taken out so it can't fit new wheels or a wrap.
