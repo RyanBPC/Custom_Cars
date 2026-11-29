@@ -308,6 +308,9 @@ article.post summary::-webkit-details-marker{display:none}
 article.post .more-close,article.post details[open] .more-open{display:none}
 article.post details[open] .more-close{display:inline}
 article.post .content{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px;font-size:14px;max-width:65ch}
+article.post .post-next{margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
+article.post .post-next a{color:var(--accent);text-decoration:none;font-weight:600}
+article.post .post-next a:hover,article.post .post-next a:focus-visible{text-decoration:underline}
 article.post .content h4{margin:6px 0 0;font-size:14px}
 footer{border-top:1px solid var(--line);padding-block:32px;color:var(--muted);font-size:12.5px}
 footer .wrap{display:grid;gap:10px}
