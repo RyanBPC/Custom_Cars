@@ -56,6 +56,10 @@
   // Home page "Popular builds" (Website #123): one build per car, same cards as the Models page.
   const popGrid = document.getElementById("popGrid");
   if (popGrid) popGrid.innerHTML = POPULAR.map(id => BUILDS.find(b => b.id === id)).filter(Boolean).map(card).join("");
+  // Home "Know before you mod" (Website #262): three Journal guides, built from POSTS so they stay in step.
+  const guideGrid = document.getElementById("guideGrid");
+  if (guideGrid && typeof POSTS !== "undefined") guideGrid.innerHTML = ["first-mods", "tint", "mot"].map(id => POSTS.find(p => p.id === id)).filter(Boolean)
+    .map(p => `<li><a class="guide-card" href="#journal/${p.id}"><span class="meta">${p.m}</span><b>${p.t}</b><span>${p.s}</span></a></li>`).join("");
 
   // Models filter: All / one button per car that has builds. "Build your own" stays and follows the chosen car.
   const filter = document.getElementById("buildFilter");
