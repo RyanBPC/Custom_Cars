@@ -41,18 +41,31 @@ function renderCompare(){
   box.hidden=false;
   if(cars.length<2){box.innerHTML=`<p class="cmp-hint">Comparing the <b>${cars[0].make} ${cars[0].model}</b>. Tick "Compare" on one more car to see them side by side.</p>`;return;}
   const gb=c=>typeof boxName==="function"?boxName(c):(c.gears?c.gears+"-speed":"not listed");
-  const rows=[["Price",c=>(c.used?"Used from about ":"From ")+fmt(c.price)],["Power",c=>c.hp+" bhp"],["Torque",c=>c.nm+" Nm"],["0–62",c=>c.t62.toFixed(1)+" s"],
-    ["Engine",c=>c.engine||"not listed"],["Drive",c=>c.drive||"not listed"],["Gearbox",gb],["Insurance group",c=>c.insuranceGroup?`about ${c.insuranceGroup} (of 50)`:"not listed"]];
-  box.innerHTML=`<div class="cmp-head"><h2>Side by side</h2><button class="btn sm" type="button" data-cmp-clear>Clear</button></div>
+  // [label, text, value used to pick the better car (null = no mark), +1 higher wins / -1 lower wins]
+  const rows=[["Price",c=>(c.used?"Used from about ":"From ")+fmt(c.price),c=>c.price,-1],["Power",c=>c.hp+" bhp",c=>c.hp,1],["Torque",c=>c.nm+" Nm",c=>c.nm,1],["0–62",c=>c.t62.toFixed(1)+" s",c=>c.t62,-1],
+    ["Engine",c=>c.engine||"not listed"],["Drive",c=>c.drive||"not listed"],["Gearbox",gb],["Insurance group",c=>c.insuranceGroup?`about ${c.insuranceGroup} (of 50)`:"not listed",c=>c.insuranceGroup||null,-1]];
+  const best=(v,dir)=>{if(!v)return -1;const a=v(cars[0]),b=v(cars[1]);if(typeof a!=="number"||typeof b!=="number"||!isFinite(a)||!isFinite(b)||a===b)return -1;return (a-b)*dir>0?0:1;};
+  const cell=(f,i,w)=>i===w?`<td class="cmp-win">${f(cars[i])} <span aria-hidden="true">✓</span><span class="visually-hidden">(better)</span></td>`:`<td>${f(cars[i])}</td>`;
+  box.innerHTML=`<div class="cmp-head"><h2 id="cmpTitle" tabindex="-1">Side by side</h2><button class="btn sm" type="button" data-cmp-clear>Clear</button></div>
 <div class="cmp-scroll"><table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">Spec</span></th>${cars.map(c=>`<th scope="col">${c.make} ${c.model}<small>${c.gen}</small></th>`).join("")}</tr></thead>
-<tbody>${rows.map(([k,f])=>`<tr><th scope="row">${k}</th>${cars.map(c=>`<td>${f(c)}</td>`).join("")}</tr>`).join("")}
-<tr><th scope="row"><span class="visually-hidden">Customise</span></th>${cars.map(c=>`<td><button class="btn sm primary" type="button" data-custom="${c.id}" aria-label="Customise the ${c.make} ${c.model}">Customise</button></td>`).join("")}</tr></tbody></table></div>`;
+<tbody>${rows.map(([k,f,v,dir])=>{const w=best(v,dir);return `<tr><th scope="row">${k}</th>${cars.map((c,i)=>cell(f,i,w)).join("")}</tr>`;}).join("")}
+<tr><th scope="row"><span class="visually-hidden">Customise</span></th>${cars.map(c=>`<td><button class="btn sm primary" type="button" data-custom="${c.id}" aria-label="Customise the ${c.make} ${c.model}">Customise</button></td>`).join("")}</tr></tbody></table></div><p class="cmp-hint cmp-key"><span aria-hidden="true">✓</span> marks the better figure: more power or torque, quicker 0-62, lower price or insurance group.</p>`;
 }
+// Floating "See the comparison" bar so a phone user knows the table appeared below all the cards
+function renderCompareBar(){
+  const bar=$("garageCmpBar");if(!bar)return;const cars=garageCompare.map(id=>CARS.find(c=>c.id===id)).filter(Boolean);
+  if(!cars.length){bar.hidden=true;bar.innerHTML="";return;}
+  bar.hidden=false;
+  bar.innerHTML=cars.length<2?`<span>1 car picked. Tick "Compare" on one more.</span>`
+    :`<span>${cars[0].model} vs ${cars[1].model}</span><button class="btn sm primary" type="button" data-cmp-go>See the comparison ↓</button>`;
+}
+$("garageCmpBar")?.addEventListener("click",e=>{if(!e.target.closest("[data-cmp-go]"))return;const h=$("cmpTitle");if(!h)return;
+  $("garageCompare").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});h.focus({preventScroll:true});});
 renderGarage();
 $("garageGrid").addEventListener("change",e=>{const t=e.target.closest("[data-compare]");if(!t)return;const id=t.dataset.compare;
   garageCompare=garageCompare.filter(x=>x!==id);if(t.checked){garageCompare.push(id);if(garageCompare.length>2){const drop=garageCompare.shift();const o=$("garageGrid").querySelector(`[data-compare="${CSS.escape(drop)}"]`);if(o)o.checked=false;}}
-  renderCompare();const n=garageCompare.length;$("garageCount").textContent=n===2?"Comparing 2 cars, table below the cars":n===1?"1 car picked to compare, pick one more":"Compare cleared";});
-$("garageCompare").addEventListener("click",e=>{if(e.target.closest("[data-cmp-clear]")){garageCompare=[];$("garageGrid").querySelectorAll("[data-compare]").forEach(x=>x.checked=false);renderCompare();$("garageCount").textContent="Compare cleared";return;}
+  renderCompare();renderCompareBar();const n=garageCompare.length;$("garageCount").textContent=n===2?"Comparing 2 cars, table below the cars":n===1?"1 car picked to compare, pick one more":"Compare cleared";});
+$("garageCompare").addEventListener("click",e=>{if(e.target.closest("[data-cmp-clear]")){garageCompare=[];$("garageGrid").querySelectorAll("[data-compare]").forEach(x=>x.checked=false);renderCompare();renderCompareBar();$("garageCount").textContent="Compare cleared";return;}
   const b=e.target.closest("[data-custom]");if(b){switchCar(b.dataset.custom,true);goTab("build");}});
 $("garageGrid").addEventListener("click",e=>{const b=e.target.closest("[data-custom]");if(b){switchCar(b.dataset.custom,true);goTab("build");}});
 
