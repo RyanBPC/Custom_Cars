@@ -113,7 +113,7 @@ const priceTerms=q=>{if(!q)return[];const out=new Set([q]);let f=q;try{if(typeof
 function renderPrices(){
   const c=car(),n=partCount(state.mods);
   $("priceBuild").innerHTML=n?`Your build so far on the ${c.make} ${c.model}: <b>${fmt(buildCost(c,state.mods))}</b> in parts and fitting (${n} ${n===1?"part":"parts"}). <a href="#build">See it in the Build tab</a>`:`Nothing fitted yet. Press "Try it on the car" on any row to see it on the 3D car.`;
-  const row=r=>{const on=onCar(r[0]);return `<tr${on?' class="fitted"':""}><td>${r[0]}${on?'<span class="oncar">On your car</span>':tryBtn(r[0])}</td><td class="muted">${r[1]}</td><td class="p">${r[2]}</td></tr>`;};
+  const row=r=>{const on=onCar(r[0]);return `<tr${on?' class="fitted"':""}><td>${r[0]}${on?`<span class="oncar">On your car</span><button class="btn sm untry" type="button" data-untry="${r[0]}" aria-label="Remove ${r[0]} from the car">Remove</button>`:tryBtn(r[0])}</td><td class="muted">${r[1]}</td><td class="p">${r[2]}</td></tr>`;};
   // Category tabs above the table, so it shows one group at a time ("All" shows the whole list).
   const groups=PRICE_ROWS.concat(extraGroups()),label=c=>({"Extra parts: inside the car":"Extras: interior","Extra parts: practical and legal":"Extras: practical","Extra parts: lights":"Extras: lights","Extra parts: engine, wheels and handling":"Extras: mechanical","Extra parts: outside":"Extras: outside","Trim & protection":"Trim & care"})[c]||c;
   if(priceCat!=="All"&&!groups.some(([c])=>c===priceCat))priceCat=groups[0][0];
@@ -136,7 +136,15 @@ $("priceCats").addEventListener("keydown",e=>{const t=e.target.closest("[data-pc
 $("priceSearch").addEventListener("input",renderPrices);
 renderPrices();
 window.addEventListener("hashchange",()=>{if(location.hash==="#prices")renderPrices();});
-$("priceTable").addEventListener("click",e=>{const b=e.target.closest("[data-try]");if(!b)return;const ph=TRY_PHRASE[b.dataset.try];if(!ph)return;
+// "Remove" on a fitted row (Website #278) takes just that part off and stays on the Price list.
+const removeRow=name=>{const prev={...state.mods},changed=new Set(),dropItems=names=>{const cu=state.mods.custom;if(!cu||!cu.items)return;const items=cu.items.filter(x=>!names.includes(x.name));
+    if(items.length===cu.items.length)return;changed.add("custom");if(items.length)state.mods.custom={...cu,items};else delete state.mods.custom;};
+  if(extraOnly(name))dropItems([name]);
+  else stockPlan(TRY_PHRASE[name]||"").forEach(a=>{if(a.id==="custom")dropItems(((a.params&&a.params.items)||[]).map(it=>it.name));else if(state.mods[a.id]){delete state.mods[a.id];changed.add(a.id);}});
+  if(changed.size)commit(prev,[...changed]);return changed.size>0;};
+$("priceTable").addEventListener("click",e=>{const u=e.target.closest("[data-untry]");if(u){const name=u.dataset.untry;if(removeRow(name)){renderPrices();
+    const t=$("priceTable").querySelector(`[data-try="${CSS.escape(name)}"]`)||$("priceSearch");t.focus();$("priceCount").textContent=`${name} taken off your car`;}return;}
+  const b=e.target.closest("[data-try]");if(!b)return;const ph=TRY_PHRASE[b.dataset.try];if(!ph)return;
   if(typeof hideAi3d==="function") hideAi3d();
   goTab("build"); applyPlan(localPlan(ph),ph);});
 
