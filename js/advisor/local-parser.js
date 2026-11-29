@@ -120,7 +120,9 @@ function planParts(text){
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
   t=t.replace(/\b(?:an?\s+|some\s+)?(?:air\s+)?scoops?\s+(?:on|onto|in|for)\s+(?:the\s+|my\s+|its\s+)?(bonnet|hood|roof)\b/g," $1 scoop ")
-     .replace(/\bcarbon(?:[- ]fib(?:re|er))?\s+(?:front\s+)?lips?\b(?!\s*(?:spoilers?|kits?))/g," carbon front lip ");
+     .replace(/\bcarbon(?:[- ]fib(?:re|er))?\s+(?:front\s+)?lips?\b(?!\s*(?:spoilers?|kits?))/g," carbon front lip ")
+  // "Pop and bang map", "pop n bang tune", "pop & bang": the same as "pops and bangs" (Car #276).
+     .replace(/\b(?:an?\s+|some\s+)?pops?\s*(?:and|n|'n'?|&|\+)\s*bangs?(?:\s+(?:maps?|tunes?|remaps?|settings?))?(?![\w])/g," pops and bangs ");
   // "Golf R look", "golf r bumpers", "R-Line", "make it look like an R": the R look kit from existing parts (Car #150), not a car switch.
   // Only a bare "golf r" asked on another car still switches to the Golf (then fits the kit).
   const GOLF_R_RE=/\b(?:(?:vw |volkswagen )?golf\s+r(?![a-z0-9])(?:[- ]?line\b)?|r[- ]line\b|(?:look|looks|style)\s+like\s+an?\s+r(?![a-z0-9]))/g;
