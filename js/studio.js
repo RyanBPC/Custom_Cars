@@ -73,7 +73,11 @@ function renderInfo(){
   mk.setAttribute("aria-label",c.used?`Visit ${c.make} UK (opens a new tab)`:`Book a test drive at ${c.make} UK (opens a new tab)`);
   renderPicker(); // the brand and model rows follow the car on show
 }
-$("fitted").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(!b)return;const xs=[...$("fitted").querySelectorAll("[data-remove]")],i=xs.indexOf(b);const prev={...state.mods};delete state.mods[b.dataset.remove];commit(prev,[b.dataset.remove]);
+// Taking off the "Chrome wheel finish" extra also puts chrome wheels back to the normal gunmetal (Website #302).
+// Call it after the part is off; returns true when it changed the wheels.
+function resetChromeWheels(prev){const has=m=>((m.custom&&m.custom.items)||[]).some(x=>x.name==="Chrome wheel finish"),w=state.mods.wheels;
+  if(!w||w.finish!=="chrome"||!has(prev)||has(state.mods))return false;state.mods.wheels={...w,finish:"gunmetal"};return true;}
+$("fitted").addEventListener("click",e=>{const b=e.target.closest("[data-remove]");if(!b)return;const xs=[...$("fitted").querySelectorAll("[data-remove]")],i=xs.indexOf(b);const prev={...state.mods};delete state.mods[b.dataset.remove];commit(prev,resetChromeWheels(prev)?[b.dataset.remove,"wheels"]:[b.dataset.remove]);
   // keep keyboard focus on the list: the × now in that row, the one before, or Reset when empty
   const left=$("fitted").querySelectorAll("[data-remove]");(left[Math.min(i,left.length-1)]||$("resetBtn")).focus();});
 $("resetBtn").addEventListener("click",()=>{const prev={...state.mods};const ch=Object.keys(prev);

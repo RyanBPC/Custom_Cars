@@ -147,9 +147,10 @@ const removeRow=name=>{const prev={...state.mods},changed=new Set(),dropItems=na
     if(items.length===cu.items.length)return;changed.add("custom");if(items.length)state.mods.custom={...cu,items};else delete state.mods.custom;};
   if(extraOnly(name))dropItems([name]);
   else stockPlan(TRY_PHRASE[name]||"").forEach(a=>{if(a.id==="custom")dropItems(((a.params&&a.params.items)||[]).map(it=>it.name));else if(state.mods[a.id]){delete state.mods[a.id];changed.add(a.id);}});
+  if(resetChromeWheels(prev))changed.add("wheels");
   if(changed.size)commit(prev,[...changed]);return changed.size>0;};
 $("priceTable").addEventListener("click",e=>{const u=e.target.closest("[data-untry]");if(u){const name=u.dataset.untry;if(removeRow(name)){renderPrices();
-    const t=$("priceTable").querySelector(`[data-try="${CSS.escape(name)}"]`)||$("priceSearch");t.focus();$("priceCount").textContent=`${name} taken off your car`;}return;}
+    const t=$("priceTable").querySelector(`[data-try="${CSS.escape(name)}"]`)||$("priceSearch");t.focus();$("priceCount").textContent=`${name} taken off your car`+(name==="Side-exit exhaust"&&state.mods.exhaust?". The louder exhaust is still on your car":name==="Chrome wheel finish"&&state.mods.wheels?". Your wheels are still on, in "+state.mods.wheels.finish.replace("-"," "):"");}return;}
   const b=e.target.closest("[data-try]");if(!b)return;const ph=TRY_PHRASE[b.dataset.try];if(!ph)return;
   if(typeof hideAi3d==="function") hideAi3d();
   goTab("build"); applyPlan(localPlan(ph),ph);});
