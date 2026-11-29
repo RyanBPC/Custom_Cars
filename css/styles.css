@@ -614,6 +614,9 @@ h2.about-more{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform
 .about-links a{display:flex;flex-direction:column;gap:4px;padding:20px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:var(--surface);color:var(--fg);text-decoration:none;transition:border-color .2s}
 .about-links a:hover{border-color:rgba(201,204,209,.5)}
 .about-links small{color:var(--muted);font-size:13.5px}
+.about-links a.about-start{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.about-links a.about-start small{color:var(--accent-ink);opacity:.8}
+.about-links a.about-start:hover{background:var(--accent-2);border-color:var(--accent-2)}
 .about-by{margin-top:40px;color:var(--muted);font-size:13.5px}
 
 /* Footer: name, every page, then the credits */
