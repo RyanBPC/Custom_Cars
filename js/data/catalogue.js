@@ -32,7 +32,7 @@ function wheelSpec(size, forged, car) {
 }
 const COLOURS = [
  // Real UK factory colours come first so "estoril blue" is never read as plain blue. The third value is the factory finish.
- ["kings red","#c0141f","metallic"],["tornado red","#c4111b"],["moonstone grey","#8b8e8f"],["pure white","#f1f1ee"],["oryx white","#ece9df","pearl"],["deep black pearl","#0e0f12","pearl"],["lapiz blue","#1f4fa8","metallic"],["pomelo yellow","#e3bf1a","metallic"],["dolphin grey","#5a5f63","metallic"],
+ ["kings red","#c0141f","metallic"],["tornado red","#c4111b"],["moonstone grey","#8b8e8f"],["pure white","#f1f1ee"],["oryx white","#ece9df","pearl"],["deep black pearl","#0e0f12","pearl"],["lapiz blue","#1f4fa8","metallic"],["pomelo yellow","#e3bf1a","metallic"],["dolphin grey","#5a5f63","metallic"],["daytona grey","#4b4f55","pearl"],
  ["estoril blue","#1f3f8c","metallic"],["alpine white","#efefea"],["black sapphire","#121318","metallic"],["mineral grey","#5d6166","metallic"],["mineral white","#e5e5e0","metallic"],["snapper rocks blue","#3d8fd6","metallic"],["portimao blue","#1c4fa2","metallic"],["melbourne red","#8a1520","metallic"],
  // Light/pale shades come first so "light grey" is never read as plain grey.
  ["light grey","#b3b8bd"],["light gray","#b3b8bd"],["pale grey","#c8ccd0"],["pale gray","#c8ccd0"],["light blue","#7fb2e5"],["pale blue","#a9cbe8"],["light green","#8cc98e"],["light pink","#eab3c9"],

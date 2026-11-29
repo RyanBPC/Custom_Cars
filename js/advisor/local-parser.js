@@ -119,8 +119,15 @@ function wheelBrands(t){return t.replace(STEEL_WHEEL_RE,"steelies").replace(WHEE
 const SEAT_COL=[...COLOURS.map(x=>x[0]),"tan","cream","beige","oxblood"].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[-]/g,"\\-")).join("|");
 const SEAT_MAT=String.raw`(?:\s+(leather|alcantara|suede))?`;
 const SEAT_COLOUR_RE=new RegExp(String.raw`\b(?:(?:make|paint|do|change|turn|colou?r|dye|have)\s+(?:the\s+|my\s+|its\s+)?(?:interior|seats?|upholstery|cabin)\s+(?:(?:to|in)\s+)?(${SEAT_COL})${SEAT_MAT}|(?:re-?trim|re-?upholster|re-?cover|trim)\s+(?:the\s+|my\s+|its\s+)?(?:interior|seats?)\s+(?:in\s+)?(${SEAT_COL})${SEAT_MAT})\b`,"g");
+// Paint names said short ("make it nardo", "lapiz with gold wheels") mean the full colour (Car #296).
+// Only when that part of the sentence is nothing but a paint ask, so "add a dolphin sticker" or "daytona wheels" is left alone.
+const SHORT_PAINT={nardo:"grey",daytona:"grey",dolphin:"grey",moonstone:"grey",lapiz:"blue",estoril:"blue",portimao:"blue","snapper rocks":"blue",oryx:"white",pomelo:"yellow",tornado:"red",melbourne:"red","british racing":"green"};
+const SHORT_PAINT_RE=new RegExp(String.raw`((?:^|[,.;!?]|\b(?:and|with|plus|but|then|also)\b)\s*(?:(?:can|could|you|we|i|i'?d|like|please|pls|just|want|have|get|make|paint|wrap|re-?spray|turn|change|colou?r|go|look|it|this|the|my|car|${CARS.flatMap(c=>c.keys).sort((a,b)=>b.length-a.length).join("|")}|in|to|into|for|a|an|nice|full|satin|matte?|gloss|glossy|metallic|pearl)\s+)*)(${Object.keys(SHORT_PAINT).join("|")})(?=\s*(?:$|[,.;!?]|\b(?:and|with|plus|but|then|also|please|pls|now|instead|all over|paint|wrap|re-?spray|colou?r)\b))`,"g");
+function paintNames(t){
+  return t.replace(/\b(nardo|daytona|dolphin|moonstone|mineral) gray\b/g,"$1 grey").replace(SHORT_PAINT_RE,(m,pre,n)=>pre+n+" "+SHORT_PAINT[n]);
+}
 function planParts(text){
-  let t=" "+fixTypos(wheelBrands(text.toLowerCase()))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
+  let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
   // "Make the seats red", "make the interior red", "retrim the seats in red leather": the red leather Seat covers, like "red interior" (Car #279).
@@ -799,7 +806,7 @@ function localPlan(text){
   // Your own colour: "#ff8800" is read as the colour name "custom-ff8800" (see registerCustomColours).
   text=String(text).replace(/#([0-9a-f]{6})\b/gi,(m,h)=>"custom-"+h.toLowerCase()); registerCustomColours(text);
   // priceAsked is cleared by applyPlan (chat.js) on the next real message, so behind-the-scenes checks can't wipe it.
-  const low=" "+fixTypos(String(text).toLowerCase())+" ";
+  const low=" "+paintNames(fixTypos(String(text).toLowerCase()))+" ";
   if(priceAsked&&ADD_IT.test(low)){const asked=priceAsked; priceAsked=null; return planParts(asked);}
   if(FITTED_Q.test(low)) return buildReply();
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
