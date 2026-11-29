@@ -210,6 +210,9 @@ function planParts(text){
   const NITROUS_RE=/(?:\b(?:an?|some|the|an?other)\s+)?\b(?:nitrous(?: oxide)?|nos|n2o|nitro)(?: kit| system| bottle)?\b|(?:\b(?:an?|some|the)\s+)?\banti[- ]?lag(?: system)?\b|\bals\b/g;
   const nitro=t.match(NITROUS_RE);
   if(nitro){const al=nitro.some(m=>/lag/.test(m)); t=t.replace(NITROUS_RE," ");notes.push((al?"I haven't fitted anti-lag: it's a rally part that keeps the turbo spinning by burning fuel in the exhaust, which wrecks turbos and catalytic converters and is very loud.":"I haven't fitted nitrous: it's rare on UK road cars, most insurers refuse to cover it, and it can damage the engine.")+((CARS.find(x=>x.id===(switchCar||state.car))||{}).turbo?' For safe extra power, say "stage 2 remap".':' For more power, say "stage 1 remap".'));}
+  // "Add a heated steering wheel" is a factory option, not the Alcantara sport wheel (Car #282): fit nothing and say why.
+  const HEATED_WHEEL_RE=/(?:\b(?:an?|some|the|my)\s+)?\bheated\s+(?:steering(?:\s+wheel)?|wheel)\b|\bsteering\s+wheel\s+heat(?:er|ing)\b/g;
+  if(HEATED_WHEEL_RE.test(t)){t=t.replace(HEATED_WHEEL_RE," ");notes.push('I haven\'t fitted a heated steering wheel: it\'s a factory option, and adding one later needs the right wheel, airbag work and new wiring, so few UK garages do it. For a new wheel, say "sport steering wheel".');}
   // "Add a loud horn" is a horn, not a louder exhaust (Car #255): the chat turns it into "hornset" so "loud" can't fit the exhaust.
   const HORN_RE=/(?:\b(?:an?|some|the|my)\s+)?(?:\b(?:loud(?:er|est)?|big(?:ger)?|air|twin|dual|train|truck|lorry|trumpet|musical|novelty|tune|tuneful)\s+)*\bhorns?\b(?:\s+(?:louder|loud)\b)?/g;
   if(HORN_RE.test(t)){t=t.replace(HORN_RE," hornset ");if(!/\b(?:remove|take off|get rid of|delete|no)\b/.test(t)) notes.push("UK law bans horns that play a tune, and you mustn't sound it while parked or between 11:30pm and 7am in a built-up area.");}
