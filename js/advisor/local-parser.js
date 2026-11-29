@@ -207,6 +207,11 @@ function planParts(text){
   if(TURBO_SOUND_RE.test(t)){t=t.replace(TURBO_SOUND_RE," ");const tc=CARS.find(x=>x.id===(switchCar||state.car))||{};
     notes.push(tc.turbo?'I haven\'t fitted anything for the turbo whistle: you hear it more with an induction kit (an open air filter that lets the turbo\'s whistle and whoosh through). Say "induction kit" to fit one.'
       :`The ${tc.model||"car"} has no turbo, so there's no whistle to bring out. An induction kit gives a louder intake roar instead: say "induction kit".`);}
+  // "Spare wheel delete" / "remove the spare" takes off the space saver extra, never the road wheels (Car #266).
+  const SPARE_OFF_RE=/\b(?:(?:add|fit|get|do|want|give it)\s+)?(?:an?\s+|the\s+)?(?:spare(?:\s+(?:wheel|tyre|tire))?s?|space ?saver(?:\s+(?:spare|wheel|tyre|tire))?s?)\s+(?:delete|deleted|removal|removed)\b|\b(?:remove|delete|ditch|lose|bin|take out|get rid of|no)\s+(?:the\s+|my\s+|its\s+|a\s+)?(?:spare(?:\s+(?:wheel|tyre|tire))?s?|space ?saver(?:\s+(?:spare|wheel|tyre|tire))?s?)\b/g;
+  let spareOff=false;
+  if(SPARE_OFF_RE.test(t)){t=t.replace(SPARE_OFF_RE," ");spareOff=true;const hadSpare=((state.mods.custom&&state.mods.custom.items)||[]).some(i=>i.name==="Space saver spare wheel");
+    if(!hadSpare) notes.push(`The ${c.model} comes with a tyre repair kit (sealant and a small pump) instead of a spare wheel, so there's no spare to delete. Your wheels are unchanged.`);}
   // A decat fails the MOT, so it's never fitted; suggest a legal cat-back exhaust instead.
   const DECAT_RE=/\bde-?cat(?:ted)?\b|\bcat(?:alytic converter)? delete\b|\b(?:remove|delete|take off|take out|get rid of|lose)\s+(?:the\s+)?(?:cat|catalytic converter)\b(?!-)/g;
   const decat=DECAT_RE.test(t);
@@ -466,6 +471,7 @@ function planParts(text){
   if(regPlate) items=[...items.filter(i=>i.name!=="Private number plate"),{name:"Private number plate",in3d:true,price:250,text:"",reg:regPlate}];
   if(plateStyle){const it=plateStyleItem(plateStyle); items=[...items.filter(i=>i.name!=="Styled number plates"),...(it?[it]:[])];}
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
+  if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
   const removedCustom=items.length<had.length;
   // A cosmetic part asked for again in a new colour or finish ("tan seats" after "black seats") is changed, not doubled.
   for(const e of EXTRA_PARTS) if(COSMETIC_NEAR[e.name]&&e.re.test(t)&&items.some(i=>i.name===e.name&&i.text!==cosmeticText(e.name,t))) items=items.filter(i=>i.name!==e.name);
