@@ -116,13 +116,20 @@ function defaultBuildName(){
   const bits=ids.slice(0,2).map(id=>modLabel(id,state.mods[id]).toLowerCase());
   return `${c.make} ${c.model}${bits.length?" - "+bits.join(", "):" - stock"}`.slice(0,60);
 }
+// "saved today" / "saved 28 Nov" (adds the year if not this year); "" for older saves with no or a bad date.
+function savedLabel(iso){
+  const t=new Date(iso||""); if(!iso||isNaN(t)) return "";
+  const now=new Date(); if(t.toDateString()===now.toDateString()) return "saved today";
+  const o={day:"numeric",month:"short"}; if(t.getFullYear()!==now.getFullYear()) o.year="numeric";
+  return "saved "+t.toLocaleDateString("en-GB",o);
+}
 function renderMyBuilds(){
   const list=loadMyBuilds(), box=$("myBuilds"), ul=$("myBuildsList");
   box.hidden=!list.length; ul.innerHTML="";
   list.forEach((b,i)=>{
     const c=CARS.find(x=>x.id===b.car), mods=sanitizeAll(b.mods,c), kn=Object.keys(mods).length, n=partCount(mods);
     const li=document.createElement("li"), d=document.createElement("div"), sm=document.createElement("small");
-    d.textContent=b.name; const lost=Object.keys(b.mods).length-kn; sm.textContent=`${c.make} ${c.model} · ${n} part${n===1?"":"s"}${lost>0?` (${lost} no longer available)`:""} · ${fmt(c.price+buildCost(c,mods))}`; d.appendChild(sm);
+    d.textContent=b.name; const lost=Object.keys(b.mods).length-kn; sm.textContent=`${c.make} ${c.model} · ${n} part${n===1?"":"s"}${lost>0?` (${lost} no longer available)`:""} · ${fmt(c.price+buildCost(c,mods))}${savedLabel(b.date)?" · "+savedLabel(b.date):""}`; d.appendChild(sm);
     const open=document.createElement("button"); open.type="button"; open.className="btn"; open.textContent="Open"; open.dataset.open=i; open.setAttribute("aria-label",`Open saved build ${b.name}`);
     const del=document.createElement("button"); del.type="button"; del.className="btn ghost"; del.textContent="Delete"; del.dataset.del=i; del.setAttribute("aria-label",`Delete saved build ${b.name}`);
     li.append(d,open,del); ul.appendChild(li);
