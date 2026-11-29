@@ -28,6 +28,9 @@ const redrawDriveSoon=()=>{clearTimeout(driveRedraw);driveRedraw=setTimeout(()=>
 window.addEventListener("hashchange",()=>{if(location.hash==="#drive")redrawDriveSoon();});
 function refreshDriveCar(){
   if(!drawDriveCar()) redrawDriveSoon();
+  // Website #271: say which car and setup is on the road, e.g. "Ford Fiesta ST with 3 parts" or "... stock".
+  const n=partCount(state.mods), c0=car();
+  $("driveWho").textContent=`${c0.make} ${c0.model} `+(dMode==="stock"?"stock":n?`with ${n} part${n===1?"":"s"}`:"(no parts yet)");
   const p=perf(car(),dMods()); $("drivePower").textContent=p.hp+" bhp · "+p.kg+" kg · "+boxName(car());
   // If the engine is running in the test drive, restart it so it sounds like the current build.
   if(drv.running) engine.start(car(),dMods());

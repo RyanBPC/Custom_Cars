@@ -259,6 +259,9 @@ form.ask input:focus{outline:none;border-color:var(--accent)}
 .speedo span{color:var(--muted)}
 .rpm{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;position:relative}
 .rpm i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent),#e8c98f 70%,var(--bad));width:0}
+.drive-who{margin:0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}
+.drive-who b{color:var(--fg)}
+.drive-change{color:var(--muted);text-decoration:underline}
 .hudrow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .hudrow b{color:var(--fg);font-family:var(--f-mono)}
 .throttle{height:64px;font-size:15px;touch-action:none}
