@@ -152,6 +152,13 @@
   const skip = document.querySelector(".skip-link"), main = document.getElementById("content");
   if (skip && main) skip.addEventListener("click", e => { e.preventDefault(); main.focus(); main.scrollIntoView(); });
 
+  // An open guide gets its own browser-tab title ("Will my mods pass the MOT? · Journal · Custom Cars") (Website #269).
+  function guideTitle(id) {
+    const p = typeof POSTS !== "undefined" && id ? POSTS.find(x => x.id === id) : null;
+    const t = p ? String(p.t).replace(/<[^>]*>/g, "").replace(/&amp;/g, "&") : "";
+    document.title = (t ? t + " · " : "") + TITLES.journal + " · " + SITE;
+  }
+
   // Open and scroll to one Journal guide ("#journal/mot"), closing the others.
   function openGuide() {
     if (!sub) return;
@@ -159,6 +166,7 @@
     if (!g || g.tagName !== "DETAILS") return;
     document.querySelectorAll("#posts details[open]").forEach(d => { if (d !== g) d.open = false; });
     g.open = true;
+    guideTitle(sub);
     g.scrollIntoView({ block: "start" });
     const s = g.querySelector("summary"); if (s) s.focus({ preventScroll: true });
   }
@@ -169,8 +177,8 @@
     const d = e.target;
     if (current !== "journal" || !d || d.tagName !== "DETAILS" || !d.id || d.id.indexOf("guide-") !== 0 || !d.closest("#posts")) return;
     const h = "#journal/" + d.id.slice(6);
-    if (d.open) { if (location.hash !== h) history.replaceState(null, "", h); }
-    else if (location.hash === h) history.replaceState(null, "", "#journal");
+    if (d.open) { if (location.hash !== h) history.replaceState(null, "", h); guideTitle(d.id.slice(6)); }
+    else if (location.hash === h) { history.replaceState(null, "", "#journal"); guideTitle(null); }
   }, true);
 
   window.addEventListener("hashchange", () => { show(tabOf(), true); openGuide(); });
