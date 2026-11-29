@@ -94,6 +94,19 @@ $("shareBtn").addEventListener("click",async()=>{
   catch(e){window.prompt(local?"Copy this link to reopen your build on this computer:":"Copy this link to keep or share your build:",link);}
 });
 
+// Print (or save as PDF) a plain build sheet to take to a garage: car, parts with prices, totals, date and link.
+$("printBtn").addEventListener("click",()=>{
+  const c=car(),ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order),bc=buildCost(c,state.mods);
+  const t=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  const day=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+  $("printSheet").innerHTML=`<h1>${t(c.make+" "+c.model)}</h1><p>${t(c.gen+" · "+c.engine+(state.plate?" · "+state.plate:""))}<br>Build sheet from Custom Cars · ${day}</p>`+
+    `<table><thead><tr><th>Part</th><th>Type</th><th>Fitted price (approx.)</th></tr></thead><tbody>`+
+    (ids.length?ids.map(id=>`<tr><td>${modLabel(id,state.mods[id])}</td><td>${t(MODS[id].cat)}</td><td>${fmt(modPrice(id,state.mods[id],c))}</td></tr>`).join(""):`<tr><td colspan="3">Stock car, no parts yet.</td></tr>`)+
+    `</tbody><tfoot><tr><td colspan="2">Parts and fitting</td><td>${fmt(bc)}</td></tr><tr><td colspan="2">Car, ${c.used?"used":"new"} (approx.)</td><td>${fmt(c.price)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${fmt(c.price+bc)}</b></td></tr></tfoot></table>`+
+    `<p><b>Take this to a garage and ask for a fitted quote.</b> Prices are estimates for parts and fitting at UK specialists.</p><p class="print-link">Reopen this build: ${t(buildLink())}</p>`;
+  window.print();
+});
+
 /* ---------- My builds: named builds kept in this browser (visits still start stock) ---------- */
 const MY_KEY="customizacions.mybuilds", MY_MAX=12;
 function loadMyBuilds(){try{const a=JSON.parse(localStorage.getItem(MY_KEY)||"[]");return Array.isArray(a)?a.filter(b=>b&&CARS.some(c=>c.id===b.car)&&b.mods&&typeof b.mods==="object"):[];}catch(e){return [];}}

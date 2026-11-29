@@ -302,6 +302,7 @@ if (location.protocol === "file:") {
               <a class="btn primary" id="buyLink" target="_blank" rel="noopener">Find this car for sale ↗</a>
               <a class="btn" id="makerLink" target="_blank" rel="noopener">Book a real test drive ↗</a>
               <button class="btn" id="shareBtn" type="button">Copy build link</button>
+              <button class="btn" id="printBtn" type="button">Print build sheet</button>
               <button class="btn" id="saveBuildBtn" type="button">Save build</button>
               <button class="btn ghost" id="resetBtn" type="button">Reset to stock</button>
             </div>
@@ -464,4 +465,5 @@ if (location.protocol === "file:") {
 <script src="js/flow.js"></script>
 <script src="js/router.js"></script>
 
+<div id="printSheet" class="print-sheet" aria-hidden="true"></div>
 </body></html>
