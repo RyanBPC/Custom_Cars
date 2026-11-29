@@ -71,7 +71,7 @@ const TUNE_GAIN = {t:{1:[.20,.25],2:[.33,.35],3:[.60,.55]}, n:{1:[.04,.04],2:[.0
 // "chrome wheels", "chrome turbofan wheels", "chrome 20 inch rims" (but not "chrome wrap and wheels").
 const CHROME_WHEELS_RE = /\bchrome\s+(?:(?!and\b|with\b|plus\b|wrap\b|paint\b|respray\b)[a-z0-9"”-]+\s+){0,3}(?:wheels?|rims?|alloys?)\b/;
 const EXTRA_PARTS = [
- {re:/under ?glow|\bneons?\b(?!\s+(?:green|yellow|pink|orange|lime|red|blue|purple)\b(?!\s+(?:lights?|lighting|underglow)))|underbody lights?/,name:"LED underglow",in3d:true,price:250,text:"LED underglow lighting under the car"},
+ {re:/under ?glow|\bneons?\b(?!\s+(?:green|yellow|pink|orange|lime|red|blue|purple)\b(?!\s+(?:lights?|lighting|underglow)))|underbody lights?|\brock ?lights?\b/,name:"LED underglow",in3d:true,price:250,text:"LED underglow lighting under the car"},
  {re:/carbon (fibre |fiber )?(bonnet|hood)/,name:"Carbon-fibre bonnet",in3d:true,price:1400,text:"an exposed carbon-fibre bonnet"},
  {re:/(bonnet|hood) vents?|vented (bonnet|hood)/,name:"Bonnet vents",in3d:true,price:350,text:"a vented bonnet with two heat-extraction vents"},
  {re:/canards?|dive planes?/,name:"Front canards",in3d:true,price:180,text:"carbon canards on the front bumper corners"},
