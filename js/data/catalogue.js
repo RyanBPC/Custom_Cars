@@ -105,6 +105,8 @@ const EXTRA_PARTS = [
  {re:/bull ?bar|nudge bar/,name:"Bull bar",in3d:true,price:450,text:"a black bull bar on the front"},
  {re:/snorkel/,name:"Snorkel",in3d:true,price:350,text:"a raised air-intake snorkel on the front pillar"},
  {re:/side ?exit exhaust|side pipes?/,name:"Side-exit exhaust",in3d:true,price:1800,text:"side-exit exhaust tips just ahead of the rear wheels"},
+ // "Black exhaust tips", "carbon tips": the chat turns these into "tipfinish.." first so "exhaust" doesn't fit the louder exhaust (Car #288).
+ {re:/\btipfinish(?:bk|cf|bt|ti|ch)\b/,name:"Exhaust tip finish",in3d:false,price:90,text:"gloss black covers on the standard exhaust tips"},
  {re:/quad (tips|exhaust)|four (exhaust )?(tips|pipes)/,name:"Quad exhaust tips",in3d:true,price:400,text:"four large exhaust tips at the back"},
  {re:/strut ?(?:brace|bar)s?/,name:"Strut brace",in3d:false,price:120,text:"a strut brace across the top of the front suspension towers"},
  {re:/limited[- ]?slip|\blsd\b|quaife|\b(?:diff|differential)s?\b/,name:"Limited slip diff",in3d:false,price:1200,text:"a limited slip differential for better traction out of corners"},

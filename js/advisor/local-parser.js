@@ -52,6 +52,7 @@ const SMOKED_TAIL_RE=/smoked? (?:tail|rear) ?lights?|(?:tail|rear) ?lights? (?:s
 function clauseFor(t,re,seps){const cl=t.split(seps).find(c=>re.test(c)); return cl||t;}
 const PART_CLAUSE_RE=/\b(?:bonnet|hood|trim|caps?|grilles?|mirrors?|seats?|mats?|dash(?:board)?|stitch\w*|markers?|calipers?|edging|tyres?|spacers?|wheels?|rims?|alloys?|head ?lights?|tail ?lights?|stripes?|roof|underglow|steering|ambient)\b/;
 function cosmeticText(name,t){
+  if(name==="Exhaust tip finish"){const c=(t.match(/tipfinish(bk|cf|bt|ti|ch)/)||[])[1]; return ({bk:"gloss black",cf:"carbon-fibre",bt:"burnt titanium",ti:"titanium",ch:"polished chrome"}[c]||"gloss black")+" covers on the standard exhaust tips (a look-only change: the exhaust sounds the same)";}
   if(!COSMETIC_NEAR[name]) return null;
   t=clauseFor(t,COSMETIC_NEAR[name],["Seat covers","Sport steering wheel","Floor mats"].includes(name)?/,|;/:/,|;|\band\b|\bplus\b/);
   if(name==="Sport steering wheel"){const grip=/carbon/.test(t)?"carbon":/leather/.test(t)&&!/alcantara/.test(t)?"leather":"Alcantara", shape=/round|circular/.test(t)?"round":"flat-bottomed";
@@ -216,6 +217,11 @@ function planParts(text){
   // "Add a loud horn" is a horn, not a louder exhaust (Car #255): the chat turns it into "hornset" so "loud" can't fit the exhaust.
   const HORN_RE=/(?:\b(?:an?|some|the|my)\s+)?(?:\b(?:loud(?:er|est)?|big(?:ger)?|air|twin|dual|train|truck|lorry|trumpet|musical|novelty|tune|tuneful)\s+)*\bhorns?\b(?:\s+(?:louder|loud)\b)?/g;
   if(HORN_RE.test(t)){t=t.replace(HORN_RE," hornset ");if(!/\b(?:remove|take off|get rid of|delete|no)\b/.test(t)) notes.push("UK law bans horns that play a tune, and you mustn't sound it while parked or between 11:30pm and 7am in a built-up area.");}
+  // "Black exhaust tips" / "make the exhaust tips black" is a small finish on the standard tips, not the £1,600 louder exhaust (Car #288).
+  const TIP_CODES={black:"bk",carbon:"cf",burnt:"bt",titanium:"ti",chrome:"ch",polished:"ch"};
+  const TIP_FIN=String.raw`(?:(?:gloss|glossy|matte?|satin)\s+)?(black(?:ed)?|carbon(?:\s+fib(?:re|er))?|burnt(?:\s+titanium)?|titanium|chrome|polished)`;
+  const TIP_RE=new RegExp(String.raw`(?:\b(?:an?|some|the|my)\s+)?\b`+TIP_FIN+String.raw`\s+(?:(?:exhaust|tail ?pipe)\s+)?tips\b|\b(?:exhaust|tail ?pipe)\s+tips\s+(?:in\s+)?`+TIP_FIN+String.raw`\b`,"g");
+  t=t.replace(TIP_RE,(m,a,b)=>" tipfinish"+TIP_CODES[(a||b).split(/\s/)[0].replace(/ed$/,"")]+" ");
   // "Turbo whistle", "turbo flutter", "turbo sound" are a sound question, not the £3,000+ stage 3 kit (Car #255).
   const TURBO_SOUND_RE=/(?:\b(?:an?|some|the|more)\s+)?(?:\bturbo\s+)?\b(?:whistle|whistles|whistling|flutter|flutters|fluttering|stu-?tu-?tu)\b|(?:\b(?:an?|some|the|more)\s+)?\bturbo\s+(?:sounds?|noises?|spool|whoosh)\b/g;
   if(TURBO_SOUND_RE.test(t)){t=t.replace(TURBO_SOUND_RE," ");const tc=CARS.find(x=>x.id===(switchCar||state.car))||{};
