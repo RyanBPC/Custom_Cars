@@ -7,6 +7,7 @@ let garageBrand="all";
 const garageCard=c=>`<article class="card"><div class="art${c.photo?" photo":""}">${garageArt(c)}</div><div class="body">
 <div class="name"><b>${c.make} ${c.model}</b><span>${c.gen}</span></div>
 <div class="kv"><div><small>Power</small><b>${c.hp}</b> bhp</div><div><small>Torque</small><b>${c.nm}</b> Nm</div><div><small>0–62</small><b>${c.t62.toFixed(1)}</b> s</div></div>
+${c.insuranceGroup?`<p class="ins">Insurance group about <b>${c.insuranceGroup}</b> (of 50)</p>`:""}
 <p class="m3d${c.model3d?" on":""}">${c.model3d?"Full 3D model in the studio":"3D: simple stand-in shape for now (no full model yet)"}</p>
 <p class="d">${c.blurb} ${c.engine}, ${c.drive}.</p>
 <div class="row"><span class="price">${c.used?"Used from about":"From"} <b>${fmt(c.price)}</b></span><button class="btn sm primary" type="button" data-custom="${c.id}" aria-label="Customise the ${c.make} ${c.model}">Customise</button><a class="btn sm" href="${forSaleUrl(c)}" target="_blank" rel="noopener" aria-label="${c.make} ${c.model} for sale on AutoTrader (opens a new tab)">For sale ↗</a></div>
@@ -22,8 +23,9 @@ function renderGarage(){
 }
 // "Sort by" next to the brand tabs (Website #156). Brand keeps the normal order; kept for this visit only.
 let garageSort="brand";
-const garageSortBy={price:c=>c.price,hp:c=>-c.hp,t62:c=>c.t62};
-const garageSortLabel={brand:"brand",price:"price, cheapest first",hp:"power, most powerful first",t62:"0-62, quickest first"};
+// Cars with no group listed go last.
+const garageSortBy={price:c=>c.price,hp:c=>-c.hp,t62:c=>c.t62,ins:c=>c.insuranceGroup||99};
+const garageSortLabel={brand:"brand",price:"price, cheapest first",hp:"power, most powerful first",t62:"0-62, quickest first",ins:"insurance group, lowest first"};
 $("garageSort").addEventListener("change",e=>{garageSort=e.target.value in garageSortLabel?e.target.value:"brand";renderGarage();
   $("garageCount").textContent=`Sorted by ${garageSortLabel[garageSort]}`;});
 // The tabs are rebuilt on every click, so put focus back on the pressed one and say how many cars are shown (for keyboard and screen-reader users).

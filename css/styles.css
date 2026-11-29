@@ -526,6 +526,8 @@ nav.main a[aria-current="page"],.navmore summary[aria-current="page"]{color:var(
 
 /* Which cars have a full 3D model */
 .picker .b3d{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;font:600 10px/16px var(--f-mono);background:var(--accent,#4cc2ff);color:var(--accent-ink,#000);vertical-align:1px}
+.card .ins{margin:0 0 4px;font:13px/1.4 var(--f-mono);color:var(--muted)}
+.card .ins b{color:var(--fg)}
 .card .m3d{margin:0;font:12px/1.4 var(--f-mono);color:var(--muted)}
 .card .m3d.on{color:var(--accent,#4cc2ff)}
 .picker button[aria-pressed="true"] .b3d{background:rgba(0,0,0,.22);color:inherit}
