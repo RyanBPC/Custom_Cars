@@ -117,6 +117,10 @@ const STEEL_WHEEL_RE=/\b(?<!stainless )steel (?:wheels?|rims?)\b/g;
 function wheelBrands(t){return t.replace(STEEL_WHEEL_RE,"steelies").replace(WHEEL_BRAND_RE,m=>/^te ?37/.test(m)?" te37 5-spoke wheels ":` ${m} wheels `);}
 function planParts(text){
   let t=" "+fixTypos(wheelBrands(text.toLowerCase()))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
+  // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the front splitter in the carbon-look aero kit (Car #267).
+  // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
+  t=t.replace(/\b(?:an?\s+|some\s+)?(?:air\s+)?scoops?\s+(?:on|onto|in|for)\s+(?:the\s+|my\s+|its\s+)?(bonnet|hood|roof)\b/g," $1 scoop ")
+     .replace(/\bcarbon(?:[- ]fib(?:re|er))?\s+(?:front\s+)?lips?\b(?!\s*(?:spoilers?|kits?))/g," carbon front lip ");
   // "Golf R look", "golf r bumpers", "R-Line", "make it look like an R": the R look kit from existing parts (Car #150), not a car switch.
   // Only a bare "golf r" asked on another car still switches to the Golf (then fits the kit).
   const GOLF_R_RE=/\b(?:(?:vw |volkswagen )?golf\s+r(?![a-z0-9])(?:[- ]?line\b)?|r[- ]line\b|(?:look|looks|style)\s+like\s+an?\s+r(?![a-z0-9]))/g;
