@@ -220,7 +220,15 @@ function planParts(text){
   // "Black exhaust tips" / "make the exhaust tips black" is a small finish on the standard tips, not the £1,600 louder exhaust (Car #288).
   const TIP_CODES={black:"bk",carbon:"cf",burnt:"bt",titanium:"ti",chrome:"ch",polished:"ch"};
   const TIP_FIN=String.raw`(?:(?:gloss|glossy|matte?|satin)\s+)?(black(?:ed)?|carbon(?:\s+fib(?:re|er))?|burnt(?:\s+titanium)?|titanium|chrome|polished)`;
-  const TIP_RE=new RegExp(String.raw`(?:\b(?:an?|some|the|my)\s+)?\b`+TIP_FIN+String.raw`\s+(?:(?:exhaust|tail ?pipe)\s+)?tips\b|\b(?:exhaust|tail ?pipe)\s+tips\s+(?:in\s+)?`+TIP_FIN+String.raw`\b`,"g");
+  // "Remove the black tips" / "take the tips off" / "no tips" takes off only the tip finish, never the exhaust (Car #291).
+  const TIP_OFF_RE=new RegExp(String.raw`\b(?:remove|delete|take off|take out|get rid of|lose|ditch|no)\s+(?:the\s+|my\s+|its\s+|any\s+|those\s+)?(?:`+TIP_FIN.replace(/\((?!\?)/g,"(?:")+String.raw`\s+)?(?:(?:exhaust|tail ?pipe)\s+)?tips?(?:\s+(?:finish|covers?))?\b`,"g");
+  let tipOff=false;
+  const tipHad=((state.mods.custom&&state.mods.custom.items)||[]).map(i=>i.name);
+  // A plain "remove the tips" with quad tips fitted (and no finish fitted) is left for the normal removal rule.
+  if(TIP_OFF_RE.test(t)&&!(tipHad.includes("Quad exhaust tips")&&!tipHad.includes("Exhaust tip finish"))){t=t.replace(TIP_OFF_RE," ");tipOff=true;
+    if(!tipHad.includes("Exhaust tip finish")) notes.push("There's no tip finish fitted, so the car keeps its standard exhaust tips.");}
+  // A trailing "on the exhaust" belongs to the tips ("chrome tips on the exhaust"), so it can't also fit the louder exhaust.
+  const TIP_RE=new RegExp(String.raw`(?:\b(?:an?|some|the|my)\s+)?\b`+TIP_FIN+String.raw`\s+(?:(?:exhaust|tail ?pipe)\s+)?tips\b(?:\s+(?:on|for)\s+(?:the\s+|my\s+|its\s+)?(?:exhausts?|tail ?pipes?))?|\b(?:exhaust|tail ?pipe)\s+tips\s+(?:in\s+)?`+TIP_FIN+String.raw`\b`,"g");
   t=t.replace(TIP_RE,(m,a,b)=>" tipfinish"+TIP_CODES[(a||b).split(/\s/)[0].replace(/ed$/,"")]+" ");
   // "Turbo whistle", "turbo flutter", "turbo sound" are a sound question, not the £3,000+ stage 3 kit (Car #255).
   const TURBO_SOUND_RE=/(?:\b(?:an?|some|the|more)\s+)?(?:\bturbo\s+)?\b(?:whistle|whistles|whistling|flutter|flutters|fluttering|stu-?tu-?tu)\b|(?:\b(?:an?|some|the|more)\s+)?\bturbo\s+(?:sounds?|noises?|spool|whoosh)\b/g;
@@ -494,6 +502,7 @@ function planParts(text){
   if(plateStyle){const it=plateStyleItem(plateStyle); items=[...items.filter(i=>i.name!=="Styled number plates"),...(it?[it]:[])];}
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
   if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
+  if(tipOff) items=items.filter(i=>i.name!=="Exhaust tip finish");
   const removedCustom=items.length<had.length;
   // A cosmetic part asked for again in a new colour or finish ("tan seats" after "black seats") is changed, not doubled.
   for(const e of EXTRA_PARTS) if(COSMETIC_NEAR[e.name]&&e.re.test(t)&&items.some(i=>i.name===e.name&&i.text!==cosmeticText(e.name,t))) items=items.filter(i=>i.name!==e.name);
