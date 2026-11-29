@@ -42,7 +42,7 @@
       read: (t, v) => { const h = t.match(/(light|medium|dark) smoked headlight/), tl = t.match(/(light|medium|dark) smoked tail/); v.head = h ? h[1] : "off"; v.tail = tl ? tl[1] : "off"; },
       make: v => [v.head !== "off" && `${v.head === "light" ? "lightly" : v.head} smoked headlights`, v.tail !== "off" && `${v.tail === "light" ? "lightly" : v.tail} smoked tail lights`].filter(Boolean).join(" and "),
       note: "Lights must still pass the MOT brightness test; dark smoke is for shows." },
-    { name: "Body & trim", extras: [["Side skirts", "side skirts"]] },
+    { name: "Body & trim", extras: [["Side skirts", "side skirts"], ["Front splitter", "front splitter"], ["Rear diffuser", "rear diffuser"]] },
     { name: "Grille", row: true, parts: ["Gloss black grille", "Honeycomb mesh grille", "Carbon grille", "Body-colour grille", "Sport grille"], offLabel: "Factory grille", fitLabel: "Fit this grille", defaults: { kind: "black" },
       fields: [{ key: "kind", label: "Grille", opts: [["black", "Gloss black"], ["honeycomb", "Honeycomb mesh"], ["sport", "Sport (honeycomb, red line)"], ["carbon", "Carbon fibre"], ["body", "Body colour"]] }],
       read: (t, v, c, name) => { v.kind = { "Gloss black grille": "black", "Honeycomb mesh grille": "honeycomb", "Carbon grille": "carbon", "Body-colour grille": "body", "Sport grille": "sport" }[name] || "black"; },

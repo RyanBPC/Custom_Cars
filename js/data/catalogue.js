@@ -113,7 +113,7 @@ const EXTRA_PARTS = [
  {re:/oil cooler/,name:"Oil cooler",in3d:false,price:500,text:"an oil cooler to keep the engine cool on track days"},
  {re:/intercooler/,name:"Uprated intercooler",in3d:true,price:900,text:"a large front-mounted intercooler visible behind the grille"},
  {re:/louv(re|er)s?/,name:"Rear window louvres",in3d:true,price:350,text:"black louvres over the rear window"},
- {re:/carbon roof/,name:"Carbon roof",in3d:true,price:2200,text:"an exposed carbon-fibre roof"},
+ {re:/carbon roof\b(?!\s*(?:spoiler|wing|ext|rack|bars?|box))/,name:"Carbon roof",in3d:true,price:2200,text:"an exposed carbon-fibre roof"},
  {re:/(bonnet|hood) pins?/,name:"Bonnet pins",in3d:true,price:90,text:"chrome bonnet pins"},
  {re:/angel eyes|halo lights?|halo rings?/,name:"Halo headlights",in3d:true,price:350,text:"glowing halo rings in the headlights"},
  {re:/led headlights?|\bhids?\b|xenon|brighter (head)?lights|matrix (?:led )?(?:head)?lights?|daytime running lights?|\bdrls?\b/,name:"LED headlight upgrade",in3d:true,price:400,text:"bright white LED headlights"},
@@ -150,6 +150,9 @@ const EXTRA_PARTS = [
  {re:/interior lights?|ambient lighting|led interior/,name:"LED ambient interior lighting",in3d:true,price:250,text:""},
  // Cosmetic extras (Ryan's list): each has its own 3D version; the colour or finish chosen goes in its text (js/advisor/local-parser.js).
  {re:/\bside ?skirts?\b/,name:"Side skirts",in3d:true,price:450,text:"carbon-look side skirts between the wheels"},
+ // One aero piece on its own (Car #268); the full aero kit has both.
+ {re:/\bsplitters?\b|\bfront lips?\b|\bchin (?:spoiler|lip|splitter)s?\b/,name:"Front splitter",in3d:true,price:400,text:"a carbon-look front splitter under the bumper"},
+ {re:/\bdiffusers?\b/,name:"Rear diffuser",in3d:true,price:500,text:"a carbon-look rear diffuser under the back bumper"},
  {re:/smoked? head ?lights?|head ?lights? (?:smoked|tinted)|tint(?:ed)? (?:the )?head ?lights?/,name:"Smoked headlights",in3d:true,price:150,text:"medium smoked headlight lenses"},
  {re:/raised white letter(?:s|ing)?|white[- ]letter(?:ed|ing)? tyres?|\brwl\b|white lettering/,name:"Raised white letters",in3d:true,price:250,text:"tyres with raised white lettering"},
  {re:/smoked? (?:tail|rear) ?lights?|(?:tail|rear) ?lights? (?:smoked|tinted)|tint(?:ed)? (?:the )?(?:tail|rear) ?lights?/,name:"Smoked tail lights",in3d:true,price:120,text:"lightly smoked tail-light lenses"},

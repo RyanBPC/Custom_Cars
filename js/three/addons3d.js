@@ -892,6 +892,8 @@ function flatSkin(T, keep, mat) {
 }
 Object.assign(PARTS, {
   "Side skirts": (f, rig) => sideSkirts(f, rig),
+  "Front splitter": (f, rig) => frontLip(f, rig), // one aero piece on its own (Car #268)
+  "Rear diffuser": (f, rig) => diffuser(f, rig),
   // Painted mirror caps: a colour, or the car's own colour ("body-coloured").
   "Coloured mirror caps": (f, rig, s) => {
     const t = textOf(s, "Coloured mirror caps"), col = /body/.test(t) ? "#" + rig.paints[0].color.getHexString() : colourIn(t, "#b5121b");
@@ -1281,7 +1283,7 @@ export function updateAddons(rig, spec, f) {
   const low = has("Low-profile tyres") ? lowFor(textOf(s, "Low-profile tyres")) : 0;
   const keyOf = n => ({ "LED underglow": s.glow, "LED ambient interior lighting": s.ambient, "Number plates": (s.plate || "") + has("Front plate delete") + has("Rear plate delete") + JSON.stringify(s.plateStyle || {}),
     "All-terrain tyres": String(out) + low, "Raised white letters": String(out) + low, "Racing harnesses": String(has("Bucket seats")), "Centre cap swap": textOf(s, n) + out + low + camber + (rig.wheelKey || "") })[n] ?? textOf(s, n);
-  for (const n of s.extras) if (PARTS[n] && !(n === "Side skirts" && s.bodykit)) want.set(n, keyOf(n)); // the aero kit has its own skirts
+  for (const n of s.extras) if (PARTS[n] && !(/^(?:Side skirts|Front splitter|Rear diffuser)$/.test(n) && s.bodykit)) want.set(n, keyOf(n)); // the aero kit has its own skirts, splitter and diffuser
   // Number plates are on every car unless both are taken off; they show the reg typed in the Studio's plate box, or the car's own.
   want.set("Number plates", keyOf("Number plates")); // always: with a plate off, some cars get a cover over their blank mount
   // Paint-on effects (skins).

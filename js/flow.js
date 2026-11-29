@@ -141,7 +141,7 @@ el("lookAsk").addEventListener("click", async () => {
 // 0 = side, 210 = back three-quarter; Photoshoot counts from the other end, see partShot).
 const PART_ANGLE = { wheels: 45, drop: 0, brakes: 35, bodykit: 60, widebody: 50, spoiler: 210, exhaust: 235, wrap: 60, stripes: 80, tint: 330, lights: 85 };
 // Best angle for extra parts that show better from somewhere other than the front three-quarter.
-const EXTRA_ANGLE = { "Side skirts": 0, "Smoked tail lights": 210, "Caliper paint": 35, "Centre cap swap": 35, "Low-profile tyres": 20, "Honeycomb mesh grille": 75, "Carbon grille": 75,
+const EXTRA_ANGLE = { "Side skirts": 0, "Front splitter": 40, "Rear diffuser": 220, "Smoked tail lights": 210, "Caliper paint": 35, "Centre cap swap": 35, "Low-profile tyres": 20, "Honeycomb mesh grille": 75, "Carbon grille": 75,
   "Chrome window trim": 15, "Carbon window trim": 15, "Seat covers": 25, "Dashboard trim": 40, "Floor mats": 25, "Bonnet wrap": 65 };
 // eBay search words for extra parts where the part's name alone isn't what shops call it.
 const EXTRA_QUERY = { "Bonnet wrap": "bonnet vinyl wrap film", "Caliper paint": "brake caliper paint kit", "Centre cap swap": "wheel centre caps", "Low-profile tyres": "low profile tyres",
