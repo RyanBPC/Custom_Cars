@@ -679,6 +679,14 @@ function extraReply(p,part,mods,car){
 const VALUE_Q=/\bresale\b|\b(?:add|adds|keep|keeps|hold|holds|affect|affects|lower|lowers|ruin|ruins|hurt|hurts|increase|increases|boost|raise|lose|loses|kill|kills)\b.*\bvalue\b/;
 const VALUE_NOT=/\b(?:good|best|great|better|cheap) value\b|\bvalue for money\b/;
 const VALUE_REPLY="Most mods don't add value: when you sell, dealers and buyers usually pay less for a modified car, and some won't buy one at all. To keep its value, keep the original parts so you can put them back, and pick parts that come off cleanly, like a wrap, wheels or window tint. A remap or body changes are the hardest to sell on. Either way, tell your insurer about every mod.";
+/* "What's it worth", "how much is my golf worth": the car's price, then the value answer, nothing fitted (Car #297).
+   "is a remap worth it" and "what's it worth adding" are not this. */
+const WORTH_Q=/\b(?:what(?:['’]?s| is| would| will)|how much(?:['’]?s| is| would| will))\s+(?:it|she|(?:my|the|this)\s+(?:car|build|golf(?: gti)?|gti|fiesta(?: st)?|bmw|440i))\s+(?:be\s+)?worth(?:\s+(?:now|today|roughly|about|then|with (?:the|these|all the|my) (?:mods|parts)|please|pls|mate))*\s*[?.!]*\s*$/;
+function worthReply(low){
+  const named=(low.match(/\b(?:golf|gti|fiesta|bmw|440i)\b/)||[])[0], id={golf:"golf",gti:"golf",fiesta:"fiesta",bmw:"bmw440i","440i":"bmw440i"}[named]||state.car;
+  const car=CARS.find(x=>x.id===id), price="£"+Math.round(car.price).toLocaleString("en-GB");
+  return {reply:`${car.used?`A used ${car.model} costs from about ${price}`:`A new ${car.model} costs from about ${price}, and a used one is usually worth less`}. Yours depends on its age, mileage, condition and service history, so check what similar ones are for sale at on Autotrader. ${VALUE_REPLY}`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 /* "softer suspension", "make it comfier", "smoother ride": take a drop off instead of fitting coilovers (Car #133).
    "better mpg", "more economical": a plain answer, nothing fitted. */
 const COMFORT_Q=/\b(?:soft(?:er)?|comf(?:ier|y)|(?:more )?comfortable|smoother|plush(?:er)?|less (?:harsh|firm|stiff|bumpy|crashy))(?: \w+)? (?:ride|suspension|setup|springs|dampers|shocks)\b|\bmake (?:it|the car|my car|her) (?:softer|comfier|comfy|more comfortable|smoother|plusher|less (?:harsh|firm|stiff|bumpy))\b|\b(?:quieter|smoother|better|nicer|comfier|softer|plusher) ride\b|\bride (?:comfort|quality)\b|\b(?:too|very|really|so) (?:harsh|stiff|firm|bumpy|crashy)\b/;
@@ -811,6 +819,7 @@ function localPlan(text){
   if(FITTED_Q.test(low)) return buildReply();
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
+  if(WORTH_Q.test(low)) return worthReply(low);
   if(VALUE_Q.test(low)&&!VALUE_NOT.test(low)) return {reply:VALUE_REPLY,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   if((COMFORT_Q.test(low)||MPG_Q.test(low))&&!PRICE_Q.test(low)) return comfortReply(low);
   {const c=colourAskReply(low); if(c) return c;}
