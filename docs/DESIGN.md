@@ -14,7 +14,7 @@
 | Fog | `#9aa1aa` | Secondary text |
 | Brushed silver | `#e6e8eb` to `#a9adb3` | Buttons and the active tab only |
 
-Plate yellow (`#f7c600`) stays where it already means something: the UK number-plate input and the new-feature dot.
+Other colours appear only where the real object has them: plate yellow (`#f7c600`) on number plates, road-sign green (`#00653a`) on About, job-card white (`#f1f3f5`) on the Price list, dashboard green, amber, red and blue on the Journal lights, and red on the rev counter's needle and red zone. The amber new-feature dot stays too.
 
 ## Type
 One family: **Archivo**, using its width axis.
@@ -49,7 +49,7 @@ Models
 
 ## Principles
 1. **The car is the hero.** Photos and the 3D view get the space; the interface stays quiet around them.
-2. **The one bold move is the gear gate on Home, set beside the wide headline type.** Nothing else competes: no gradient text, no scroll effects. The only movement that starts by itself is one run up the gears per page load (about 4 seconds). Any click, key or scroll stops it, and it's off for people who ask for less motion.
+2. **One standout feature per page, based on something from the car world, that does a real job.** Everything around it stays quiet: no gradient text, no scroll effects. Only two things move by themselves, once per page load: Home's run up the gears (about 4 seconds; any click, key or scroll stops it) and the Journal's bulb check (about 1 second). Both are off for people who ask for less motion.
 3. **Structure carries meaning.** Boxes are only for things you work inside (the 3D view, option panels, menus). Lists of builds are photo tiles on the page, not boxed cards.
 4. **Silver means "press this."** It appears only on main buttons and the selected tab.
 5. **Plain words.** Buttons say what happens ("Build this", "Next: Your build"), with no arrows or symbols.
@@ -66,3 +66,13 @@ A build happens one part at a time, so Home lets you shift through one. Neutral 
 - **Pictures:** `photos/builds/shift/golf-0.jpg` to `golf-6.jpg` are 3D view captures from one fixed angle (43, zoom 0.82, Studio setting, lights off). If you change a step, retake its picture and every one after it. Like all renders of the 3D models, they stay off GitHub; without them, Home shows the normal hero photo and no gear gate.
 - **Controls:** real radio buttons, so click, touch, arrow keys and screen readers all work. Keep the headline clear of the GT wing, or gear 4 looks like it does nothing.
 - **Build this Golf** opens step 2 of Build with exactly the parts shown.
+
+## One feature per page
+Home's is the gear gate (above), and Models' is the name plate for each car. The code for the Garage, Price list, Journal and Test drive features is in `js/showpieces.js`.
+| Page | Feature | How it works |
+|---|---|---|
+| Garage | Race to 62 mph | Runs in real seconds. Each standard car crosses the line at its `t62` from `cars.js`. The cars are drawn to scale using approximate real lengths. Their pictures are `photos/garage/side-<car>.webp`, from `Viewer3D.profile("stock")`; these stay off GitHub, so drawn cars are used there. With less motion on, it goes straight to the result. |
+| Price list | Workshop job card | Lists the fitted parts with `modLabel` and `modPrice`, the same as the build sheet, so its total always matches. It stays in view on wide screens and sits on top on smaller ones. |
+| Journal | Dashboard lights | Each topic is a light that filters the guides; press it again to switch it off. Links to a hidden guide show it again. A new topic needs an icon in `ICON`. |
+| Test drive | Rev counter | Drawn for each car's `redline`. `drive.js` moves the needle with `dialTo(rpm)`. It sweeps once when the engine starts. |
+| About | Green UK road sign | CSS, with the page links and small SVG arrows in `index.html`. |

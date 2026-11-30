@@ -979,3 +979,111 @@ button,summary,label,a,input,select{touch-action:manipulation}
 /* Guideline fixes: a focus ring for the number-plate box, and readable dropdowns on Windows. */
 .plate:focus-within{outline:2px solid var(--fg);outline-offset:3px}
 select,.plate-style select{background-color:var(--bg);color:var(--fg)}
+
+/* ===== One standout feature per page (docs/DESIGN.md, js/showpieces.js) ===== */
+/* Garage: race to 62 mph */
+.race{margin:0 0 44px}
+.race-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:16px}
+.race-head h2{font-size:clamp(24px,2.8vw,34px)}
+.race-head p{color:var(--muted);margin-top:4px;font-size:15px}
+.race-head .btn{min-width:148px}
+.race-lanes{list-style:none;margin:0;padding:0;border-radius:16px;overflow:hidden;background:#202328}
+.lane{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:stretch}
+.lane+.lane .lane-track{border-top:2px dashed rgba(255,255,255,.3)}
+.lane-info{display:grid;align-content:center;grid-template-columns:auto 1fr;gap:0 10px;padding:12px 18px;background:#181b1f}
+.lane-info b{grid-column:1/-1;font-size:14px;font-weight:600;color:#c9ced5}
+.lane-time{font-stretch:118%;font-weight:750;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.lane-place{align-self:center;font-size:14px;font-weight:700;color:#c9ccd1}
+.lane:has(+.lane) .lane-info{border-bottom:1px solid var(--line)}
+.lane-track{position:relative;container-type:inline-size;min-height:104px;display:flex;align-items:flex-end;padding-bottom:10px;background:linear-gradient(180deg,#2b2f35,#23262b)}
+/* The finish line: a chequered strip. */
+.lane-track::after{content:"";position:absolute;inset:0 0 0 auto;width:20px;background:repeating-conic-gradient(#f2f3f5 0 25%,#15171a 0 50%) 0 0/20px 20px}
+.lane-car{--p:0;position:relative;z-index:1;width:calc(clamp(120px,24cqw,236px)*var(--len));transform:translateX(calc(var(--p)*(100cqw - 100%)));will-change:transform;filter:drop-shadow(0 7px 5px rgba(0,0,0,.5))}
+.lane-car img,.lane-car svg{display:block;width:100%;height:auto}
+
+/* Price list: a white workshop job card beside the list, always in view */
+.price-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+.price-main{grid-column:1;grid-row:1;min-width:0}
+.jobcard{grid-column:2;grid-row:1;position:sticky;top:78px;max-height:calc(100vh - 98px);overflow-y:auto;overscroll-behavior:contain;background:#f1f3f5;color:#14171a;border-radius:6px;padding:20px 20px 22px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.jobcard h2{font-size:24px;color:#14171a}
+.job-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:3px solid #14171a}
+.job-plate{background:#f7c600;color:#111;border-radius:4px;padding:3px 8px;font-stretch:80%;font-weight:800;font-size:15px;letter-spacing:.03em;white-space:nowrap}
+.job-car{font-weight:650;margin:12px 0 4px}
+.job-parts{list-style:none;margin:8px 0 0;padding:0}
+.job-parts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:8px 0;border-bottom:1px solid #c5cad0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.job-parts li span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.job-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:14px;font-weight:600}
+.job-total b{font-stretch:118%;font-weight:800;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.jobcard .pricebuild{margin:12px 0 0;padding:0;border:0;background:none;color:#454c55;font-size:14px}
+.jobcard .pricebuild b{color:#14171a}
+.jobcard .pricebuild a{display:block;margin-top:10px;color:#14171a;font-weight:650;white-space:normal}
+.jobcard :focus-visible{outline-color:#14171a}
+
+/* Fitted rows share a class name with the build sheet's grid list, which broke them into stacked pieces on wide screens. */
+@media (min-width:600.02px){table.prices tr.fitted{display:table-row}}
+
+/* Journal: dashboard lights */
+.dash{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:26px;padding:10px;border-radius:18px;background:#08090b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.dash button{flex:1 1 104px;display:grid;justify-items:center;gap:7px;padding:13px 8px 11px;border:0;border-radius:12px;background:none;color:#a9b0ba;font-size:13px;font-weight:500;cursor:pointer}
+.dash button:hover{background:rgba(255,255,255,.05);color:var(--fg)}
+.dash button[aria-pressed="true"]{color:var(--fg);background:rgba(255,255,255,.07)}
+.light{--lamp:#eef0f2;display:inline-grid;place-items:center;width:34px;height:34px;color:#565d67;transition:color .2s,filter .2s}
+.light svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.light.green{--lamp:#4fdc86}.light.amber{--lamp:#ffb52e}.light.red{--lamp:#ff5a4d}.light.blue{--lamp:#58a8ff}
+.light.on,.dash button[aria-pressed="true"] .light,.dash.check .light{color:var(--lamp);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--lamp) 60%,transparent))}
+.post>.light,.guide-card>.light{width:28px;height:28px}
+.posts{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+/* The first guide is the place to start, so it gets the full row. */
+.posts>.post:first-child{grid-column:1/-1;padding:26px}
+.posts>.post:first-child>h2{font-size:clamp(24px,2.8vw,34px);font-stretch:118%}
+.posts>.post:first-child>.intro{font-size:16px}
+#guideGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Test drive: rev counter with the speed in the middle */
+.dial{position:relative;width:100%;max-width:264px;margin:0 auto -18px}
+.dial svg{display:block;width:100%;height:auto;overflow:visible}
+.dial-arc,.dial-red{fill:none;stroke-width:3;stroke:#59606a}
+.dial-red{stroke:#ff5a4d;stroke-width:7}
+.dial-tick{stroke:#a9b0ba;stroke-width:1.5}
+.dial-tick.big{stroke:#eef0f2;stroke-width:3}
+.dial-tick.hot{stroke:#ff5a4d}
+.dial-num{fill:#eef0f2;font:700 15px var(--f-body);text-anchor:middle;dominant-baseline:central}
+.dial-num.hot{fill:#ff7a6e}
+.dial-needle{transform-box:view-box;transform-origin:120px 120px}
+.dial-needle path{fill:#ff5a4d}
+.dial .speedo{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);flex-direction:column;align-items:center;gap:0}
+.dial .speedo b{font-stretch:112%;font-weight:750;font-size:46px}
+.dial .speedo span{font-size:13px}
+.dial+.rpm{display:none}
+
+/* About: the page links as a green UK road sign on two posts */
+.about-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 28px;margin-bottom:64px;padding:26px 30px;border-radius:18px;background:#00653a;box-shadow:inset 0 0 0 6px #00653a,inset 0 0 0 10px #fff}
+.about-links::before,.about-links::after{content:"";position:absolute;top:100%;width:14px;height:56px;background:linear-gradient(90deg,#6d747d,#b4bac1 45%,#59606a)}
+.about-links::before{left:18%}
+.about-links::after{right:18%}
+.about-links a,.about-links a.about-start{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:0 12px;padding:12px;border:0;border-radius:10px;background:none;color:#fff;text-decoration:none}
+.about-links a:hover,.about-links a.about-start:hover{background:rgba(255,255,255,.14);border:0}
+.about-links a:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.about-links .sign-arrow{grid-row:1/3;width:42px;height:42px;fill:none;stroke:#fff;stroke-width:4.500;stroke-linejoin:miter;transform:rotate(var(--turn,0deg))}
+.about-links b{font-stretch:108%;font-weight:700;font-size:22px;line-height:1.2}
+.about-links small,.about-links a.about-start small{color:#e3f3ea;opacity:1;font-size:14px}
+
+@media (max-width:980px){
+  .price-layout{grid-template-columns:minmax(0,1fr);gap:22px}
+  .price-main,.jobcard{grid-column:1;grid-row:auto}
+  .jobcard{position:static;max-height:none}
+  .posts,#guideGrid,.about-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .lane{grid-template-columns:minmax(0,1fr)}
+  .lane-info{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:8px 14px}
+  .lane-info b{grid-column:auto}
+  .lane-time{font-size:19px}
+  .lane+.lane .lane-track{border-top:0}
+  .lane-track{min-height:78px}
+  .race-head .btn{width:100%}
+  .dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dash button{padding:10px 2px;font-size:12px;overflow-wrap:anywhere}
+  .posts,#guideGrid{grid-template-columns:minmax(0,1fr)}
+  .about-links{grid-template-columns:minmax(0,1fr);padding:20px 18px}
+}

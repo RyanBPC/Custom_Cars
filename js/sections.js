@@ -112,6 +112,7 @@ const priceTerms=q=>{if(!q)return[];const out=new Set([q]);let f=q;try{if(typeof
   return [...out].filter(t=>t.length>1);};
 function renderPrices(){
   const c=car(),n=partCount(state.mods);
+  window.renderJobCard?.(); // the job card beside the list (showpieces.js)
   $("priceBuild").innerHTML=n?`Your build so far on the ${c.make} ${c.model}: <b>${fmt(buildCost(c,state.mods))}</b> in parts and fitting (${n} ${n===1?"part":"parts"}). <a href="#build">See it in the Build tab</a>`:`Nothing fitted yet. Press "Try it on the car" on any row to see it on the 3D car.`;
   const row=r=>{const on=onCar(r[0]);return `<tr${on?' class="fitted"':""}><td>${r[0]}${on?`<span class="oncar">On your car</span><button class="btn sm untry" type="button" data-untry="${r[0]}" aria-label="Remove ${r[0]} from the car">Remove</button>`:tryBtn(r[0])}</td><td class="muted">${r[1]}</td><td class="p">${r[2]}</td></tr>`;};
   // Category tabs above the table, so it shows one group at a time ("All" shows the whole list).

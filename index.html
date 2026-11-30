@@ -378,12 +378,12 @@ if (location.protocol === "file:") {
     </div>
     <h2 class="sub about-more">More to explore</h2>
     <div class="about-links">
-      <a href="#build" class="about-start"><b>Start building &rarr;</b><small>Pick a car and add your first parts.</small></a>
-      <a href="#models"><b>Models</b><small>Ready-made builds to start from.</small></a>
-      <a href="#garage"><b>Garage</b><small>Every car in the studio, with specs.</small></a>
-      <a href="#drive"><b>Test drive</b><small>Hear your build and time a launch.</small></a>
-      <a href="#prices"><b>Price list</b><small>What each part costs, fitted.</small></a>
-      <a href="#journal"><b>Journal</b><small>Plain-English guides to modding.</small></a>
+      <a href="#build" class="about-start"><svg class="sign-arrow" style="--turn:0deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Start building</b><small>Pick a car and add your first parts.</small></a>
+      <a href="#models"><svg class="sign-arrow" style="--turn:90deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Models</b><small>Ready-made builds to start from.</small></a>
+      <a href="#garage"><svg class="sign-arrow" style="--turn:-45deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Garage</b><small>Every car in the studio, with specs.</small></a>
+      <a href="#drive"><svg class="sign-arrow" style="--turn:45deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Test drive</b><small>Hear your build and time a launch.</small></a>
+      <a href="#prices"><svg class="sign-arrow" style="--turn:-90deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Price list</b><small>What each part costs, fitted.</small></a>
+      <a href="#journal"><svg class="sign-arrow" style="--turn:90deg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22V4M4.500 11.500 12 4l7.500 7.500"/></svg><b>Journal</b><small>Plain-English guides to modding.</small></a>
     </div>
     <p class="about-by">A University of Greenwich prototype by Ryan Carr.</p>
   </div>
@@ -395,6 +395,7 @@ if (location.protocol === "file:") {
       <div><div class="eyebrow">The garage</div><h1>Every car in the studio</h1></div>
       <p>UK favourites, each as a full 3D model you can modify, sorted by brand. Manufacturer-claimed figures, rounded; check the latest spec before you buy.</p>
     </div>
+    <div class="race" id="race"></div>
     <div class="brand-tabs" id="garageBrands" role="group" aria-label="Show cars by brand"></div>
     <label class="garage-sort" for="garageSort">Sort by <select id="garageSort"><option value="brand">Brand</option><option value="price">Price (low to high)</option><option value="hp">Power (high to low)</option><option value="t62">0-62 (quickest first)</option><option value="ins">Insurance group (lowest first)</option></select></label>
     <p class="visually-hidden" id="garageCount" aria-live="polite"></p>
@@ -419,7 +420,10 @@ if (location.protocol === "file:") {
       <div class="panel hud">
         <div class="seg" role="group" aria-label="Car setup"><button type="button" id="dStock" aria-pressed="false">Stock</button><button type="button" id="dBuild" aria-pressed="true">Your build</button></div>
         <p class="drive-who"><b id="driveWho">—</b> <a href="#build" class="drive-change">Change car or parts</a></p>
-        <div class="speedo"><b id="mph">0</b><span>mph</span></div>
+        <div class="dial">
+          <svg viewBox="0 0 240 204" aria-hidden="true" focusable="false"><g class="dial-needle" id="dialNeedle"><path d="M166 117.500 L214 119.200 V120.800 L166 122.500 Z"/></g><g id="dialFace"></g></svg>
+          <div class="speedo"><b id="mph">0</b><span>mph</span></div>
+        </div>
         <div class="rpm" aria-hidden="true"><i id="rpmBar"></i></div>
         <div class="hudrow"><span>Gear <b id="gear">N</b></span><span><b id="rpmTxt">0</b> rpm</span></div>
         <div class="hudrow"><span>Power</span><b id="drivePower">—</b></div>
@@ -438,13 +442,23 @@ if (location.protocol === "file:") {
       <div><div class="eyebrow">Price list</div><h1>What a build costs</h1></div>
       <p>Typical fitted prices at UK specialists. Your final quote depends on the car, the brand of part and labour rates near you.</p>
     </div>
-    <p class="pricebuild" id="priceBuild" aria-live="polite"></p>
+    <div class="price-layout">
+    <aside class="jobcard" id="jobCard" aria-labelledby="jobTitle">
+      <div class="job-top"><h2 id="jobTitle">Job card</h2><span class="job-plate" id="jobPlate" translate="no"></span></div>
+      <p class="job-car" id="jobCar"></p>
+      <ul class="job-parts" id="jobParts" hidden></ul>
+      <p class="job-total"><span>Total, fitted</span><b id="jobTotal"></b></p>
+      <p class="pricebuild" id="priceBuild" aria-live="polite"></p>
+    </aside>
+    <div class="price-main">
     <label class="price-search" for="priceSearch">Search the price list <input type="search" id="priceSearch" placeholder="e.g. tint, coilovers…" autocomplete="off"></label>
     <label class="price-search" for="priceBudget">Budget <select id="priceBudget"><option value="">Any</option><option value="250">Up to £250</option><option value="500">Up to £500</option><option value="1000">Up to £1,000</option><option value="2500">Up to £2,500</option></select></label>
     <p class="visually-hidden" id="priceCount" aria-live="polite"></p>
     <div class="opt-cats price-cats" id="priceCats" role="tablist" aria-label="Price list categories"></div>
     <div class="tablewrap" id="pricePanel" role="tabpanel" aria-labelledby="pcat-0"><table class="prices" id="priceTable"></table></div>
     <p class="note">All prices include VAT and fitting and are estimates only. Remapping and power upgrades can affect your warranty. Tell your insurer about every modification before you drive.</p>
+    </div>
+    </div>
   </div>
 </section>
 
@@ -454,6 +468,8 @@ if (location.protocol === "file:") {
       <div><div class="eyebrow">Journal</div><h1>Know before you mod</h1></div>
       <p>Plain-English guides to the rules, the costs and what actually makes a car better.</p>
     </div>
+    <div class="dash" id="dash" role="group" aria-label="Show guides about"></div>
+    <p class="visually-hidden" id="dashSay" role="status"></p>
     <div class="posts" id="posts"></div>
   </div>
 </section>
@@ -493,6 +509,7 @@ if (location.protocol === "file:") {
 <script src="js/spin-view.js"></script>
 <script src="js/photo3d.js"></script>
 <script src="js/home.js"></script>
+<script src="js/showpieces.js"></script>
 <script src="js/main.js"></script>
 <script src="js/configurator.js"></script>
 <script src="js/flow.js"></script>

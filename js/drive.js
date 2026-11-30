@@ -173,7 +173,7 @@ function driveLoop(now){
   if(!driveVisible&&!drv.running){drv.last=now;requestAnimationFrame(driveLoop);return;}
   // Website #151: standing still with the engine off nothing moves, so draw the road once (first frame,
   // after a resize or coming back on screen) and skip the physics and redraws until the engine starts.
-  if(!drv.running&&drv.v===0){drv.last=now;if(drv.dirty!==false){drv.dirty=false;drawRoad();}requestAnimationFrame(driveLoop);return;}
+  if(!drv.running&&drv.v===0){window.dialTo?.(0);drv.last=now;if(drv.dirty!==false){drv.dirty=false;drawRoad();}requestAnimationFrame(driveLoop);return;}
   const dt=Math.min(.05,(now-(drv.last||now))/1000); drv.last=now;
   const c=car(), p=perf(c,dMods()), m=p.kg+80, cal=driveBuildCal(c,dMods());
   const red=c.redline, P=p.hp*745.7*.8*cal.k;
@@ -192,7 +192,11 @@ function driveLoop(now){
       if(nu){const k=drv.more[dMode]||(drv.more[dMode]={}); if(r.a!=null) k.a=r.a; if(r.q!=null) k.q=r.q; if(r.t62!=null) showRun(c); showTimes();}
     }
     if(drv.v<.3&&!drv.thr) drv.t0=null;
-    $("mph").textContent=Math.round(mph);$("gear").textContent=drv.v<.2&&!drv.thr?"N":drv.gear;$("rpmTxt").textContent=Math.round(drv.rpm/50)*50;$("rpmBar").style.width=(drv.rpm/red*100)+"%";
+    $("mph").textContent=Math.round(mph);$("gear").textContent=drv.v<.2&&!drv.thr?"N":drv.gear;$("rpmTxt").textContent=Math.round(drv.rpm/50)*50;$("rpmBar").style.width=(drv.rpm/red*100)+"%";window.dialTo?.(drv.rpm);
+  }else{
+    // Engine off while moving: the revs drop to nothing and the car rolls to a stop (it used to keep its speed for ever).
+    drv.v=Math.max(0,drv.v-7*dt);drv.rpm=0;drv.t0=null;if(drv.v===0)drv.gear=1;
+    $("mph").textContent=Math.round(drv.v*2.237);$("gear").textContent="N";$("rpmTxt").textContent=0;$("rpmBar").style.width="0";window.dialTo?.(0);
   }
   drv.dist+=drv.v*dt*.06;
   drv.wheelA=(drv.wheelA+drv.v*dt/0.33*57.3)%360;
