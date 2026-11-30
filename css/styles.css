@@ -654,7 +654,6 @@ table.prices td.none{color:var(--muted);text-align:left}
 .plate-style{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .plate-style label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 .plate-style select{padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:13px}
-.plate-style select option{color:#111}
 .plate-style small{grid-column:1/-1;font-size:12px;color:var(--muted)}
 
 /* Home: how it works + "Try saying..." examples under the hero (Website #72) */
@@ -961,6 +960,8 @@ button,summary,label,a,input,select{touch-action:manipulation}
 /* Guideline fixes: a focus ring for the number-plate box, and readable dropdowns on Windows. */
 .plate:focus-within{outline:2px solid var(--fg);outline-offset:3px}
 select,.plate-style select{background-color:var(--bg);color:var(--fg)}
+select option,select optgroup{background-color:#181b1f;color:#eef0f2} /* the open list: light text on dark, for every dropdown */
+select option:checked{background-color:#c9ccd1;color:#111316} /* your current choice: silver with dark text */
 
 /* ===== One standout feature per page (docs/DESIGN.md, js/showpieces.js) ===== */
 /* Garage: race to 62 mph */
