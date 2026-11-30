@@ -7,7 +7,7 @@
    317 = rear three-quarter (same side), in degrees round the car. */
 const BUILDS = [
   { id: "track", angle: 317, name: "Track Golf", car: "golf",
-    text: "gt wing, body kit, 19 inch gunmetal forged wheels, lower it 35mm, red calipers, stage 2 tune, louder exhaust",
+    text: "gt wing, body kit, 19 inch gunmetal forged wheels, lower it 35mm, big brakes with red calipers, stage 2 tune, louder exhaust",
     tags: ["GT wing", "Splitter & diffuser", "19\" forged", "Stage 2"] },
   { id: "stance", angle: 317, name: "Stance Golf", car: "golf",
     text: "slammed, 19 inch bronze deep dish wheels, ducktail spoiler, dark tint, matte grey wrap",
