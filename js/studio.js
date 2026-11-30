@@ -42,7 +42,7 @@ $("brandPicker").addEventListener("click",e=>{const b=e.target.closest("button[d
 function renderInfo(){
   const c=car();
   $("carTitle").textContent=c.make+" "+c.model;
-  $("carSub").textContent=c.gen+" · "+c.engine+" · "+c.drive+(state.plate?" · "+state.plate:"");
+  $("carSub").textContent=c.gen+" · "+c.engine+" · "+c.drive+((privateReg(state.mods)||state.plate)?" · "+(privateReg(state.mods)||state.plate):"");
   const s=perf(c,{}), p=perf(c,state.mods);
   // Two cards: the car as it left the factory, and with your build. Changes are marked on the build card.
   const topSpeed=(x,base)=>c.limited?`${c.topSpeed} mph (limited)`:`${Math.round(c.topSpeed*Math.cbrt(x.hp/base.hp)-x.down/30)} mph${x===base?"":" (est.)"}`;
@@ -105,10 +105,10 @@ $("shareBtn").addEventListener("click",async()=>{
 
 // Print (or save as PDF) a plain build sheet to take to a garage: car, parts with prices, totals, date and link.
 $("printBtn").addEventListener("click",()=>{
-  const c=car(),ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order),bc=buildCost(c,state.mods);
+  const c=car(),ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order),bc=buildCost(c,state.mods),reg=privateReg(state.mods)||state.plate;
   const t=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
   const day=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-  $("printSheet").innerHTML=`<h1>${t(c.make+" "+c.model)}</h1><p>${t(c.gen+" · "+c.engine+(state.plate?" · "+state.plate:""))}<br>Build sheet from Custom Cars · ${day}</p>`+
+  $("printSheet").innerHTML=`<h1>${t(c.make+" "+c.model)}</h1><p>${t(c.gen+" · "+c.engine+(reg?" · "+reg:""))}<br>Build sheet from Custom Cars · ${day}</p>`+
     `<table><thead><tr><th>Part</th><th>Type</th><th>Fitted price (approx.)</th></tr></thead><tbody>`+
     (ids.length?ids.map(id=>`<tr><td>${modLabel(id,state.mods[id])}</td><td>${t(MODS[id].cat)}</td><td>${fmt(modPrice(id,state.mods[id],c))}</td></tr>`).join(""):`<tr><td colspan="3">Stock car, no parts yet.</td></tr>`)+
     `</tbody><tfoot><tr><td colspan="2">Parts and fitting</td><td>${fmt(bc)}</td></tr><tr><td colspan="2">Car, ${c.used?"used":"new"} (approx.)</td><td>${fmt(c.price)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${fmt(c.price+bc)}</b></td></tr></tfoot></table>`+
