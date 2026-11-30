@@ -70,7 +70,7 @@
       else rows.push([modLabel(id, p), price]);
     });
     el("jobCar").textContent = `${c.make} ${c.model}`;
-    el("jobPlate").textContent = state.plate || (typeof carReg === "function" ? carReg(c) : "") || "";
+    el("jobPlate").textContent = privateReg(state.mods) || state.plate || (typeof carReg === "function" ? carReg(c) : "") || "";
     el("jobPlate").hidden = !el("jobPlate").textContent;
     list.replaceChildren(...rows.map(([name, price]) => {
       const li = document.createElement("li"), n = document.createElement("span"), v = document.createElement("span");
