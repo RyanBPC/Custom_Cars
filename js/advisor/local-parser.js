@@ -287,6 +287,19 @@ function planParts(text){
       notes.push(`Your number plates now read ${reg}.`);
     }
   }
+  // "Private plate RY04 CAR", "private plate with RY04 CAR", "private reg RY4N": the reg straight after, if it looks like a UK reg (Car #311).
+  // It has to end there (or at "and", a comma...), and sizes, wheel names and the site's own list of car names ("19in", "TE37") are never read as a reg.
+  const PRIV_REG_RE=/\b(?:private|personal(?:ised|ized)?|custom|cherished)\s+(?:number\s+)?(?:plates?|reg(?:istration)?)\s*:?\s+(?:(?:with|saying|says|reading)\s+)?(?:(?:the|my)\s+)?(?:reg(?:istration)?\s+)?["']?([a-z]{1,3}\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,3}[a-z]{1,3}|[a-z]{1,3}\s?\d{1,4}|\d{1,4}[a-z]{1,3})(?=["']?\s*(?:$|[,.;!?&+]|(?:and|with|on|plus|please|pls|then|also)\b))["']?/;
+  const NOT_REG=/^(?:(?:and|the|for|add|fit|put|set|on|in|at|to|of|or|my|a|is|get|but|no|x|mk|te|ce|rpf|bbs)\s?\d+[a-z]*|\d+(?:st|nd|rd|th|in|ins|mm|cm|k|kg|s|d|x|v|w|hp|ps|bhp|nm|mph)|(?:4d|3d).*)$/;
+  if(!regPlate){
+    const pm=String(text).toLowerCase().replace(/\s+/g," ").trim().match(PRIV_REG_RE);
+    const before=pm?pm.input.slice(0,pm.index):"";
+    if(pm&&!NOT_REG.test(pm[1])&&!ALL_CARS.some(x=>x.keys.includes(pm[1]))&&!/\b(?:remove|delete|take off|get rid of|lose|ditch|without|no)\s+(?:the\s+|my\s+|a\s+)?$/.test(before)){
+      t=t.replace(PRIV_REG_RE," ");
+      regPlate=cleanReg(pm[1]);
+      notes.push(`Your number plates now read ${regPlate}.`);
+    }
+  }
   // Plate styles: "3d gel plates", "4d plates", "4d gel plates", "square plate", "short plates", "red border", "union jack plates".
   let plateStyle=null;
   const tl=" "+String(text).toLowerCase().replace(/\s+/g," ")+" ";
