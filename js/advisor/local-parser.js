@@ -380,6 +380,8 @@ function planParts(text){
   const REM_MAP={wing:"spoiler",spoiler:"spoiler",wheel:"wheels",rim:"wheels",alloy:"wheels",kit:"bodykit",splitter:"bodykit",wide:"widebody",arch:"widebody",flare:"widebody",exhaust:"exhaust",tint:"tint",stripe:"stripes",wrap:"wrap",coilover:"drop",spring:"drop",suspension:"drop",remap:"tune",tune:"tune",brake:"brakes",caliper:"brakes",lights:"lights",smoke:"lights",intake:"intake"};
   const REM_PHRASES=[["widebody kit","widebody"],["wide body kit","widebody"],["wide body","widebody"],["brake kit","brakes"],["body kit","bodykit"],["bodykit","bodykit"],["aero kit","bodykit"],["air ride","drop"],["airride","drop"],["air suspension","drop"],["bags","drop"],["bagged","drop"]];
   const remWords=[];
+  // What's left of the sentence once the removals are taken out, so "remove the red calipers" isn't also read as asking for red ones (Car #317).
+  let kept="", keptAt=0;
   // Saying what you don't want ("no spoiler", "without stripes", "don't add a wing") counts as a removal, so that part is never fitted.
   // "and red calipers" / "and 19 inch rims" / "and a stage 1 remap" / "and tint the windows" describe something being asked for, so they aren't part of the removal.
   // A bare or "the" part ("and stripes", "and the wheels") still is. Each match runs to the next "and", so "no wing and red calipers and no stripes" still drops the stripes.
@@ -390,13 +392,19 @@ function planParts(text){
     +String.raw`|stage\s*[1-3]\b|\d+\s*%\s*(?:tint|windows?)\b|limo\s+tint\b|lowering\s+springs?\b|(?:tint|wrap|remap|tune|lower)\s+(?:it|the|my)\b|tint\s+windows?\b|drop\s+it\b)(?:(?!\band\b)[\s\S])*`,"g");
   // "chrome delete" names a part, so its "delete" doesn't take off whatever comes next.
   for(const rem of t.matchAll(/\b(remove|take off|(?<!\bchrome\s+)delete|get rid of|lose|no more|no|without|except(?: for)?|apart from|but not|other than|minus|(?:don'?t|do not) (?:add|want|fit|put on|put|need|give it))\s+(the\s+|a\s+|an\s+|any\s+)?([^,;.]+)/g)){
-    let w=rem[3].split(/\b(add|fit|put|give|make|then|but|with)\b/)[0].replace(PART_ASK_RE," ");
+    const cut=rem[3].split(/\b(add|fit|put|give|make|then|but|with)\b/)[0], cutEnd=rem.index+rem[0].length-rem[3].length+cut.length;
+    kept+=t.slice(keptAt,rem.index)+" "+(cut.match(PART_ASK_RE)||[]).join(" ")+" "; keptAt=cutEnd;
+    let w=cut.replace(PART_ASK_RE," ");
     // Match whole part names first, so "big brake kit" doesn't also remove the aero "kit".
     for(const [ph,id] of REM_PHRASES) if(w.includes(ph)){if(!remove.includes(id))remove.push(id);w=w.split(ph).join(" ");}
     const remPart=w.replace(QUAD_TIPS_RE," ");
     for(const k in REM_MAP) if(remPart.includes(k)&&!remove.includes(REM_MAP[k])) remove.push(REM_MAP[k]);
     remWords.push(w);
   }
+  kept+=t.slice(keptAt);
+  const calipersOff=remWords.some(w=>/\bcalipers?\b/.test(w));
+  // Caliper paint is wanted only if the calipers are asked for outside the part being removed ("standard brakes with red calipers" still is).
+  const caliperPaintAsked=calipersOff||remove.includes("brakes")?isCaliperPaint(kept):null;
   const removing=remove.length>0;
   // One entry per part: a later, more specific ask ("full build with a big wing") replaces the earlier one instead of listing it twice.
   const add=(id,params)=>{if(!removing||!remove.includes(id)){const k=apply.findIndex(a=>a.id===id); if(k>=0) apply.splice(k,1); apply.push({id,params});}};
@@ -548,12 +556,14 @@ function planParts(text){
   if(regPlate) items=[...items.filter(i=>i.name!=="Private number plate"),{name:"Private number plate",in3d:true,price:250,text:"",reg:regPlate}];
   if(plateStyle){const it=plateStyleItem(plateStyle); items=[...items.filter(i=>i.name!=="Styled number plates"),...(it?[it]:[])];}
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
+  // "Standard brakes" / "put the original calipers back" also takes the paint off (Car #317).
+  if(stockNames.includes("brakes")&&!caliperPaintAsked) items=items.filter(i=>i.name!=="Caliper paint");
   if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
   if(tipOff) items=items.filter(i=>i.name!=="Exhaust tip finish");
   const removedCustom=items.length<had.length;
   // A cosmetic part asked for again in a new colour or finish ("tan seats" after "black seats") is changed, not doubled.
   for(const e of EXTRA_PARTS) if(COSMETIC_NEAR[e.name]&&e.re.test(t)&&items.some(i=>i.name===e.name&&i.text!==cosmeticText(e.name,t))) items=items.filter(i=>i.name!==e.name);
-  for(const e of EXTRA_PARTS) if((e.re.test(t)||(e.name==="Caliper paint"&&isCaliperPaint(t))||(e.name==="Smoked tail lights"&&SMOKED_HEAD_RE.test(t)&&/(?:and|&) (?:the )?(?:tail|rear) ?lights?/.test(t)))&&!remWords.some(w=>e.re.test(w))&&!items.some(i=>i.name===e.name)&&!(/^(?:Side skirts|Front splitter|Rear diffuser)$/.test(e.name)&&(state.mods.bodykit||apply.some(a=>a.id==="bodykit")))&&!(e.name==="Caliper paint"&&apply.some(a=>a.id==="brakes"))&&!(e.name==="Carbon mirror caps"&&!/carbon/.test(t)&&EXTRA_PARTS.some(x=>x.name==="Coloured mirror caps"&&x.re.test(t)))&&!(e.name==="Two-tone black roof"&&/seat|leather|alcantara|upholster/.test(t)&&!/roof/.test(t))) {let tx=e.text||(e.name==="Custom graphic wrap"?text.trim().slice(0,160):e.name.toLowerCase()); if(e.name==="LED underglow"||e.name==="LED ambient interior lighting"){const h=colourNear(t,e.name==="LED underglow"?/under ?glow|neon|underbody|rock ?lights?/:/interior lights?|ambient|led interior/); const c=h&&COLOURS.find(x=>x[1]===h); if(c) tx=c[0]+" "+tx;} tx=cosmeticText(e.name,t)||tx; if(e.name==="Windscreen sun strip"){const w=text.match(/\b(?:saying|that says|says|reading|reads)\s+["'“]?([A-Za-z0-9][A-Za-z0-9 \-]{0,11}?)["'”]?(?=\s*(?:,|\.|!|$|\band\b|\bon\b|\bplease\b))/i); tx='a dark windscreen sun strip with white lettering saying "'+(w?w[1].trim().toUpperCase():"GTI")+'"';} items.push({name:e.name,price:e.price,text:tx});}
+  for(const e of EXTRA_PARTS) if((e.re.test(t)||(e.name==="Caliper paint"&&(caliperPaintAsked===null?isCaliperPaint(t):caliperPaintAsked))||(e.name==="Smoked tail lights"&&SMOKED_HEAD_RE.test(t)&&/(?:and|&) (?:the )?(?:tail|rear) ?lights?/.test(t)))&&!(e.name==="Caliper paint"&&caliperPaintAsked===false)&&((e.name==="Caliper paint"&&caliperPaintAsked)||!remWords.some(w=>e.re.test(w)))&&!items.some(i=>i.name===e.name)&&!(/^(?:Side skirts|Front splitter|Rear diffuser)$/.test(e.name)&&(state.mods.bodykit||apply.some(a=>a.id==="bodykit")))&&!(e.name==="Caliper paint"&&apply.some(a=>a.id==="brakes"))&&!(e.name==="Carbon mirror caps"&&!/carbon/.test(t)&&EXTRA_PARTS.some(x=>x.name==="Coloured mirror caps"&&x.re.test(t)))&&!(e.name==="Two-tone black roof"&&/seat|leather|alcantara|upholster/.test(t)&&!/roof/.test(t))) {let tx=e.text||(e.name==="Custom graphic wrap"?text.trim().slice(0,160):e.name.toLowerCase()); if(e.name==="LED underglow"||e.name==="LED ambient interior lighting"){const h=colourNear(t,e.name==="LED underglow"?/under ?glow|neon|underbody|rock ?lights?/:/interior lights?|ambient|led interior/); const c=h&&COLOURS.find(x=>x[1]===h); if(c) tx=c[0]+" "+tx;} tx=cosmeticText(e.name,e.name==="Caliper paint"&&caliperPaintAsked?kept:t)||tx; if(e.name==="Windscreen sun strip"){const w=text.match(/\b(?:saying|that says|says|reading|reads)\s+["'“]?([A-Za-z0-9][A-Za-z0-9 \-]{0,11}?)["'”]?(?=\s*(?:,|\.|!|$|\band\b|\bon\b|\bplease\b))/i); tx='a dark windscreen sun strip with white lettering saying "'+(w?w[1].trim().toUpperCase():"GTI")+'"';} items.push({name:e.name,price:e.price,text:tx});}
   if(!apply.length&&!remove.length&&!removedCustom&&items.length===had.length&&!reset&&!decat&&!hiddenNote.length&&!(switchCar&&switchCar!==state.car)){
     let m=t.match(/\b(?:let'?s do|lets get|can (?:i|you|we) (?:get|have|add|do|fit)|could (?:i|you) (?:get|add)|i'?d like|i would like|give me|chuck on|slap on|throw on|bolt on|add|fit|put on|put|give it|install|i want|want|get me|stick on|do)\s+(?:a |an |some |the |me )?([a-z0-9][a-z0-9 '\-]{2,40}?)(?=\s*(?:,|\.|!|$|\band\b|\bon it\b|\bplease\b))/);
     // A question ("what should i do first", "where do i start") is never a part name (Car #131).
@@ -561,6 +571,11 @@ function planParts(text){
     if(m){const name=m[1].trim().replace(/^\w/,x=>x.toUpperCase()); items.push({name,price:null,text:m[1].trim()});}
   }
   if(items.length!==had.length||removedCustom||items.some((i,k)=>i!==had[k])){ if(items.length) add("custom",{items}); else if(had.length) remove.push("custom"); }
+  // Say what happened to the calipers: a big brake kit's colour can't come off on its own (Car #317).
+  const brakesWereOn=!freshCar&&!!(state.mods&&state.mods.brakes), paintOff=had.some(i=>i.name==="Caliper paint")&&!items.some(i=>i.name==="Caliper paint");
+  const caliperNote=!calipersOff||caliperPaintAsked||reset?"":brakesWereOn?"The calipers are part of the big brake kit, so the whole kit is off and the standard brakes are back.":paintOff?"The caliper paint is off, so the calipers are back to their standard colour.":"";
+  const onlyCalipers=calipersOff&&!caliperPaintAsked&&remove.every(id=>id==="brakes"||id==="custom")&&had.filter(i=>!items.includes(i)).every(i=>i.name==="Caliper paint")&&!/[a-z]/.test(kept.replace(/\b(?:please|pls|can|could|you|i|just|the|and|thanks)\b/g,""));
+  if(caliperNote&&!onlyCalipers) notes.push(caliperNote);
   let reply;
   // Name only what's new: catalogue parts, plus extra parts that weren't on the car before.
   const names=apply.filter(a=>a.id!=="custom").map(a=>modLabel(a.id,sanitize(a.id,a.params,c)).toLowerCase()).concat(items.filter(i=>!had.includes(i)).map(i=>i.name));
@@ -569,13 +584,14 @@ function planParts(text){
   if(reset&&names.length) reply=[switchMsg,`Back to stock, then fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
   else if(reset) reply=[switchMsg,"Back to stock. Clean slate. What shall we start with?"].filter(Boolean).join(" ");
   else if(names.length) reply=[switchMsg,`Fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
+  else if(onlyCalipers) reply=caliperNote||"The calipers are already the standard ones, so there's nothing to take off.";
   else if(remove.length&&stockNames.length) reply=`Back to the standard ${stockNames.map(n=>n==="wrap"?"paint":n==="tint"?"windows":n).join(" and ")}. Anything else?`;
   else if(remove.length){
     // Only say "Taken off" when something was actually on the car; "no spoiler" on a stock car just confirms it won't be added.
     const wasOn=id=>id==="custom"?had.length>0:!freshCar&&!!(state.mods&&state.mods[id]);
     const SAY={tune:"a remap",intake:"an intake",exhaust:"a louder exhaust",wheels:"new wheels",drop:"lowering",brakes:"big brakes",bodykit:"an aero kit",widebody:"widebody arches",spoiler:"a spoiler",wrap:"a wrap",stripes:"stripes",tint:"window tint",lights:"smoked lights",custom:"extra parts"};
     const parts=remove.filter(id=>SAY[id]).map(id=>SAY[id]);
-    reply=remove.some(wasOn)||!parts.length?"Taken off. Anything else?":`No problem, I won't add ${parts.length>1?parts.slice(0,-1).join(", ")+" or "+parts[parts.length-1]:parts[0]}.`;
+    reply=remove.some(wasOn)||(calipersOff&&paintOff)||!parts.length?"Taken off. Anything else?":`No problem, I won't add ${parts.length>1?parts.slice(0,-1).join(", ")+" or "+parts[parts.length-1]:parts[0]}.`;
   }
   else if(switchCar) reply=`Here's the ${c.make} ${c.model}. Try asking for wheels, a drop, a wrap colour, a spoiler or more power.`;
   else if(removedCustom) reply="Taken off. Anything else?";
