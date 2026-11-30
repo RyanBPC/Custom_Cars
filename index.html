@@ -52,7 +52,6 @@ if (location.protocol === "file:") {
   <div class="hero has-gate" id="hero">
     <div class="hero-pics"><img id="heroImg" class="on" src="photos/builds/shift/golf-0.jpg" width="1920" height="1080" fetchpriority="high" decoding="async" alt=""><img width="1920" height="1080" decoding="async" alt="" hidden></div>
     <div class="wrap hero-text">
-      <div class="eyebrow">Custom Cars build studio</div>
       <h1>Build your perfect car.</h1>
       <p>Choose the paint, wheels and aero, or just describe what you want, and see it fitted in 3D.</p>
       <div class="hero-btns"><button class="btn primary" id="heroStart" type="button">Build yours</button><a class="btn" href="#models">Explore builds</a></div>
@@ -139,7 +138,7 @@ if (location.protocol === "file:") {
     </nav>
 
     <div class="flow-step" id="flowCar">
-      <div class="flow-head"><span class="flow-num">1</span><div><h2>Your car</h2><p>Pick the make and model. Add a photo of your own car too, and step 4 shows your build on it.</p></div></div>
+      <div class="flow-head"><div><h2>Your car</h2><p>Pick the make and model. Add a photo of your own car too, and step 4 shows your build on it.</p></div></div>
       <div class="flow-car panel">
         <div class="flow-pick">
           <div class="picker brands" id="brandPicker" role="group" aria-label="Choose a brand"></div>
@@ -163,7 +162,7 @@ if (location.protocol === "file:") {
     </div>
 
     <div class="flow-step" id="flowBuild">
-      <div class="flow-head"><span class="flow-num">2</span><div><h2>Your build</h2><p>Choose parts in Options, or tell the advisor what you want. Every part is fitted live on the 3D car.</p></div></div>
+      <div class="flow-head"><div><h2>Your build</h2><p>Choose parts in Options, or tell the advisor what you want. Every part is fitted live on the 3D car.</p></div></div>
       <details class="flow-look panel">
         <summary><b>Seen a build you like?</b> <span class="muted">Get its parts from a photo, free</span></summary>
         <ol>
@@ -352,7 +351,7 @@ if (location.protocol === "file:") {
     </div>
 
     <div class="flow-step" id="flowParts">
-      <div class="flow-head"><span class="flow-num">3</span><div><h2>Parts &amp; prices</h2><p>Every part on your build, what it looks like on your car, a typical UK fitted price and where to buy it.</p></div></div>
+      <div class="flow-head"><div><h2>Parts &amp; prices</h2><p>Every part on your build, what it looks like on your car, a typical UK fitted price and where to buy it.</p></div></div>
       <p class="part-note panel" id="partNote" hidden></p>
       <div class="part-cards" id="partCards"></div>
       <div class="part-total panel" id="partTotal"></div>
@@ -360,7 +359,7 @@ if (location.protocol === "file:") {
     </div>
 
     <div class="flow-step" id="flowPhoto">
-      <div class="flow-head"><span class="flow-num">4</span><div><h2>See it on your car</h2><p>Your own photo with your build added by AI, free through the Gemini app.</p></div></div>
+      <div class="flow-head"><div><h2>See it on your car</h2><p>Your own photo with your build added by AI, free through the Gemini app.</p></div></div>
       <div class="myrender panel" id="myRender" aria-live="polite"></div>
     </div>
   </div>
@@ -393,7 +392,7 @@ if (location.protocol === "file:") {
   <div class="wrap">
     <div class="sec-head">
       <div><div class="eyebrow">The garage</div><h1>Every car in the studio</h1></div>
-      <p>UK favourites, each as a full 3D model you can modify, sorted by brand. Manufacturer-claimed figures, rounded; check the latest spec before you buy.</p>
+      <p>UK favourites, each as a full 3D model you can modify. Manufacturer-claimed figures, rounded; check the latest spec before you buy.</p>
     </div>
     <div class="race" id="race"></div>
     <div class="brand-tabs" id="garageBrands" role="group" aria-label="Show cars by brand"></div>
@@ -424,7 +423,6 @@ if (location.protocol === "file:") {
           <svg viewBox="0 0 240 204" aria-hidden="true" focusable="false"><g class="dial-needle" id="dialNeedle"><path d="M166 117.500 L214 119.200 V120.800 L166 122.500 Z"/></g><g id="dialFace"></g></svg>
           <div class="speedo"><b id="mph">0</b><span>mph</span></div>
         </div>
-        <div class="rpm" aria-hidden="true"><i id="rpmBar"></i></div>
         <div class="hudrow"><span>Gear <b id="gear">N</b></span><span><b id="rpmTxt">0</b> rpm</span></div>
         <div class="hudrow"><span>Power</span><b id="drivePower">—</b></div>
         <button class="btn" id="engineBtn" type="button">Start engine</button>
@@ -480,7 +478,7 @@ if (location.protocol === "file:") {
     <span class="logo">CUSTOM CARS™</span>
     <nav class="foot-links" aria-label="All pages">
       <a href="#models">Models</a><a href="#build">Build</a><a href="#photo">Photo Studio</a><a href="#interior">Interior</a><a href="#about">About</a>
-      <a href="#garage">Garage</a><a href="#drive">Test drive</a><a href="#prices">Prices</a><a href="#journal">Journal</a>
+      <a href="#garage">Garage</a><a href="#drive">Test drive</a><a href="#prices">Price list</a><a href="#journal">Journal</a>
     </nav>
     <p class="credits"><b>Credits.</b> 3D Golf GTI model: <a href="https://sketchfab.com/3d-models/volkswagen-golf-8-gti-a8-e87d7c0f8937481db236529beb5ecab7" target="_blank" rel="noopener">"Volkswagen Golf 8. GTI (A8)"</a> by Mona x Supercars, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>; changed (resized, parts renamed and separated, recoloured live). Its origin is unverified, so it's for this local prototype only. 3D BMW 440i model: <a href="https://sketchfab.com/3d-models/bmw-4-series-f32-2013-2020-8db7d0707a6b4ffc85f81c5e7feb0633" target="_blank" rel="noopener">"BMW 4 Series F32 2013-2020"</a> by Merc_TV (@szymonpasterczyk) and 3D Fiesta model: <a href="https://sketchfab.com/3d-models/ford-fiesta-mk5-f3a9d5d1fc9142d297f8d3c4d9b91431" target="_blank" rel="noopener">"Ford Fiesta Mk5"</a> by Ruletă (@romanian_guy_0069), both <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener license">CC BY 4.0</a>; changed (resized, cabin mirrored to right-hand drive, wheels, tyres and brakes added, recoloured live). Probably game assets, so these are for this local prototype only too. Wheels (CC BY 4.0, reshaped to fit): <a href="https://sketchfab.com/3d-models/4e50d45e5ff04d00927a50c150e088c1" target="_blank" rel="noopener">mesh</a> by Martin Trafas (TinoD2), <a href="https://sketchfab.com/3d-models/2acc32fc79684a2c8b7df9faaa5a5c35" target="_blank" rel="noopener">multi-spoke</a> by mozzarellaARC, <a href="https://sketchfab.com/3d-models/e4ca99c55cec42b5940107b5c5ead0f6" target="_blank" rel="noopener">forged</a> by dermaks, <a href="https://sketchfab.com/3d-models/7205c04f3cb24a7dbdaf6a304fb31f21" target="_blank" rel="noopener">deep-dish</a> by alexanderlyreo, <a href="https://sketchfab.com/3d-models/67fc5dc7cb624908bdb86442e6bec99c" target="_blank" rel="noopener">turbofan</a> by l-odin. Spoilers (CC BY 4.0, refitted): <a href="https://sketchfab.com/3d-models/a0e040a6c7aa40babe210e9e7637a846" target="_blank" rel="noopener">GT wing</a> by Socksthecat, <a href="https://sketchfab.com/3d-models/61834dfc0ef444e8a41e10477dd5318c" target="_blank" rel="noopener">lip and ducktail</a> by DevPoly3D. Wheel and tyre brand names belong to their owners. 360° settings, background photos and ground textures: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). 3D engine: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT). Fonts: Google Fonts (SIL OFL). AI-generated car pictures and renders are labelled as such.</p>
     <p>University of Greenwich prototype by Ryan Carr. Car names and figures belong to their manufacturers and are used for identification only; Custom Cars is not affiliated with any manufacturer. Car artwork is illustrative. Real number plate lookups aren't connected yet; the example plates show which car they are.</p>

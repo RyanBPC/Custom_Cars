@@ -15,7 +15,7 @@ panels.forEach((nodes, i) => {
   nodes.forEach(n => { n.setAttribute("role", "tabpanel"); n.setAttribute("aria-label", `Step ${i + 1}: ${STEP_NAMES[i]}`); });
   const nav = document.createElement("div");
   nav.className = "flow-nav";
-  nav.innerHTML = (i > 0 ? `<button type="button" class="btn" data-step-to="${i - 1}">← ${STEP_NAMES[i - 1]}</button>` : "<span></span>")
+  nav.innerHTML = (i > 0 ? `<button type="button" class="btn" data-step-to="${i - 1}">Back: ${STEP_NAMES[i - 1]}</button>` : "<span></span>")
     + (i < 3 ? `<button type="button" class="btn primary" data-step-to="${i + 1}">Next: ${STEP_NAMES[i + 1]}</button>` : "");
   nodes[nodes.length - 1].after(nav); nodes.push(nav);
 });
@@ -99,7 +99,7 @@ function renderMyPhoto() {
   const c = car();
   el("flowCarNote").textContent = has && myPhoto.car !== c.id
     ? `Your photo was added for another car. Pick it again, or add a photo of your ${c.make} ${c.model}.`
-    : `Showing the ${c.make} ${c.model}. More makes and models are on the way.`;
+    : "More makes and models are on the way.";
   renderMyRender();
 }
 el("myPhotoAdd").addEventListener("click", () => el("myPhotoFile").click());
@@ -229,7 +229,7 @@ function cards() {
   const c = car(), out = [];
   for (const id of Object.keys(state.mods).sort((a, b) => MODS[a].order - MODS[b].order)) {
     const p = state.mods[id];
-    if (id === "custom") { for (const it of p.items) out.push({ id, item: it, title: it.name + (it.reg ? ` (${it.reg})` : ""), cat: "Extras", price: it.price || 0, text: it.text || "", angle: EXTRA_ANGLE[it.name] ?? (/plate/i.test(it.name) ? 215 : 60) }); continue; }
+    if (id === "custom") { for (const it of p.items) out.push({ id, item: it, title: it.name + (it.reg ? ` (${it.reg})` : ""), cat: "Extras", price: it.price || 0, text: (it.text || "").replace(/^./, m => m.toUpperCase()), angle: EXTRA_ANGLE[it.name] ?? (/plate/i.test(it.name) ? 215 : 60) }); continue; }
     const info = modInfo(id, p, c) || {};
     out.push({ id, p, title: modLabel(id, p), cat: MODS[id].cat, price: modPrice(id, p, c), text: info.what || "", effect: info.effect || "", angle: PART_ANGLE[id] });
   }
@@ -252,11 +252,14 @@ function renderParts() {
     </article>`).join("") : `<p class="part-none muted">No parts yet. Pick some in step 2 and they'll show here with prices and shops.</p>`;
   const parts = buildCost(c, state.mods);
   el("partTotal").hidden = !list.length;
-  el("partTotal").innerHTML = `<div><span>${list.length} part${list.length === 1 ? "" : "s"}, typical fitted prices (not the eBay prices)</span><b class="mono">${fmt(parts)}</b></div><div><span>${c.make} ${c.model}, ${c.used ? "used" : "new"} (approx.)</span><b class="mono">${fmt(c.price)}</b></div><div class="grand"><span>Total</span><b class="mono">${fmt(parts + c.price)}</b></div>`;
+  el("partTotal").innerHTML = `<div><span>${list.length} part${list.length === 1 ? "" : "s"}, typical fitted prices<span data-not-ebay hidden> (not the eBay prices)</span></span><b class="mono">${fmt(parts)}</b></div><div><span>${c.make} ${c.model}, ${c.used ? "used" : "new"} (approx.)</span><b class="mono">${fmt(c.price)}</b></div><div class="grand"><span>Total</span><b class="mono">${fmt(parts + c.price)}</b></div>`;
   partsShown = false; loadShots();
 }
 // Real products from eBay UK (through the local server, which keeps the eBay keys). null = not available.
 const products = new Map(); let ebayNote = "";
+// Only ask for parts once the server says eBay is set up (docs/EBAY.md); until then each card shows the 3D car.
+let ebayReady = null;
+const hasEbay = () => (ebayReady ??= fetch("api/status").then(r => r.json()).then(j => !!j.ebay).catch(() => { ebayReady = null; return false; }));
 function findProduct(words) {
   if (!products.has(words)) {
     products.set(words, fetch("api/parts?q=" + encodeURIComponent(words)).then(async r => {
@@ -287,16 +290,18 @@ async function loadShots() {
   partsShown = true; ebayNote = "";
   const list = cards(), key = cardsKey, c = car();
   // 1. Real parts first, all at once.
+  const live = await hasEbay();
+  if (key !== cardsKey) return;
   const done = await Promise.all(list.map(async (x, i) => {
-    const words = productQuery(x, c); if (!words) return false;
+    const words = live && productQuery(x, c); if (!words) return false;
     const items = await findProduct(words);
     return key === cardsKey && items ? showProduct(i, x, items, words) : false;
   }));
   if (key !== cardsKey) return; // the build changed meanwhile
-  el("partNote").hidden = !ebayNote || ebayNote === "ebay_offline";
-  el("partNote").innerHTML = ebayNote === "no_ebay_key"
-    ? `<b>Want photos of the real parts?</b> Add your free eBay keys to .env (see docs/EBAY.md) and restart start.bat. Each card then shows a real listing that fits your car.`
-    : ebayNote === "ebay_keys"
+  const notEbay = el("partTotal").querySelector("[data-not-ebay]");
+  if (notEbay) notEbay.hidden = !done.some(Boolean); // only needed when eBay prices are on the cards too
+  el("partNote").hidden = !ebayNote || ebayNote === "ebay_offline" || ebayNote === "no_ebay_key";
+  el("partNote").innerHTML = ebayNote === "ebay_keys"
     ? `<b>eBay didn't accept your keys.</b> Check EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in .env (see docs/EBAY.md), then restart start.bat. Until then the parts are shown on the 3D car.`
     : ebayNote ? `eBay didn't answer just now, so the parts are shown on the 3D car instead.` : "";
   // 2. The 3D car from the right angle for anything without a real part (remaps, paint, or no eBay keys).

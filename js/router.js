@@ -13,7 +13,8 @@
     interior: ["Interior", "Sit inside your build."]
   };
   const head = document.querySelector("#studio .studio-head");
-  const defaultText = head.querySelector("p").innerHTML;
+  const intro = head.querySelector("p"); // found once: the "Still being built" line is also a <p> and can sit above it
+  const defaultText = intro.innerHTML;
   const TEXT = {
     photo: "Pick an angle and make an AI photo of your build, or make all 12 angles for a photo turntable. Keep chatting to the advisor to change parts.",
     interior: "Drag to look around, and switch seats with the buttons. Ask the advisor for parts like ambient lighting and see them from inside."
@@ -96,7 +97,7 @@
     if (HEADS[tab]) {
       head.querySelector(".eyebrow").textContent = HEADS[tab][0];
       head.querySelector("h1").innerHTML = HEADS[tab][1];
-      head.querySelector("p").innerHTML = TEXT[tab] || defaultText;
+      intro.innerHTML = TEXT[tab] || defaultText;
     }
     // "Still being built" label under the page's heading.
     if (WIP[tab]) {

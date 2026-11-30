@@ -8,7 +8,7 @@ const garageCard=c=>`<article class="card"><div class="art${c.photo?" photo":""}
 <div class="name"><b>${c.make} ${c.model}</b><span>${c.gen}</span></div>
 <div class="kv"><div><small>Power</small><b>${c.hp}</b> bhp</div><div><small>Torque</small><b>${c.nm}</b> Nm</div><div><small>0–62</small><b>${c.t62.toFixed(1)}</b> s</div></div>
 ${c.insuranceGroup?`<p class="ins">Insurance group about <b>${c.insuranceGroup}</b> (of 50)</p>`:""}
-<p class="m3d${c.model3d?" on":""}">${c.model3d?"Full 3D model in the studio":"3D: simple stand-in shape for now (no full model yet)"}</p>
+${c.model3d?"":`<p class="m3d">3D: simple stand-in shape for now (no full model yet)</p>`}
 <p class="d">${c.blurb} ${c.engine}, ${c.drive}.</p>
 <label class="cmp-tick"><input type="checkbox" data-compare="${c.id}"${garageCompare.includes(c.id)?" checked":""}> Compare</label>
 <div class="row"><span class="price">${c.used?"Used from about":"From"} <b>${fmt(c.price)}</b></span><button class="btn sm primary" type="button" data-custom="${c.id}" aria-label="Customise the ${c.make} ${c.model}">Customise</button><a class="btn sm" href="${forSaleUrl(c)}" target="_blank" rel="noopener" aria-label="${c.make} ${c.model} for sale on AutoTrader (opens a new tab)">For sale ↗</a></div>
@@ -16,6 +16,7 @@ ${c.insuranceGroup?`<p class="ins">Insurance group about <b>${c.insuranceGroup}<
 function renderGarage(){
   const tab=(id,label,n)=>`<button type="button" data-brand="${id}" aria-pressed="${garageBrand===id}">${label} <small>${n}</small></button>`;
   $("garageBrands").innerHTML=tab("all","All brands",CARS.length)+BRANDS.map(b=>tab(b,b,carsOf(b).length)).join("");
+  $("garageBrands").hidden=BRANDS.every(b=>carsOf(b).length<2); // with one car per brand, the buttons would only hide the other cars
   // One grid, cars side by side (sorted by brand), rather than a stacked section per brand; the brand tabs above filter it.
   const shown=BRANDS.filter(b=>garageBrand==="all"||b===garageBrand);
   const list=shown.flatMap(b=>carsOf(b)),by=garageSortBy[garageSort];
@@ -113,8 +114,8 @@ const priceTerms=q=>{if(!q)return[];const out=new Set([q]);let f=q;try{if(typeof
 function renderPrices(){
   const c=car(),n=partCount(state.mods);
   window.renderJobCard?.(); // the job card beside the list (showpieces.js)
-  $("priceBuild").innerHTML=n?`Your build so far on the ${c.make} ${c.model}: <b>${fmt(buildCost(c,state.mods))}</b> in parts and fitting (${n} ${n===1?"part":"parts"}). <a href="#build">See it in the Build tab</a>`:`Nothing fitted yet. Press "Try it on the car" on any row to see it on the 3D car.`;
-  const row=r=>{const on=onCar(r[0]);return `<tr${on?' class="fitted"':""}><td>${r[0]}${on?`<span class="oncar">On your car</span><button class="btn sm untry" type="button" data-untry="${r[0]}" aria-label="Remove ${r[0]} from the car">Remove</button>`:tryBtn(r[0])}</td><td class="muted">${r[1]}</td><td class="p">${r[2]}</td></tr>`;};
+  $("priceBuild").innerHTML=n?`<span class="visually-hidden">Your build so far on the ${c.make} ${c.model}: ${fmt(buildCost(c,state.mods))} in parts and fitting (${n} ${n===1?"part":"parts"}).</span> <a href="#build">See it in the Build tab</a>`:`Nothing fitted yet. Press "Try it on the car" on any row to see it on the 3D car.`;
+  const row=r=>{const on=onCar(r[0]);return `<tr${on?' class="on-car"':""}><td>${r[0]}${on?`<span class="oncar">On your car</span><button class="btn sm untry" type="button" data-untry="${r[0]}" aria-label="Remove ${r[0]} from the car">Remove</button>`:tryBtn(r[0])}</td><td class="muted">${r[1]}</td><td class="p">${r[2]}</td></tr>`;};
   // Category tabs above the table, so it shows one group at a time ("All" shows the whole list).
   const groups=PRICE_ROWS.concat(extraGroups()),label=c=>({"Extra parts: inside the car":"Extras: interior","Extra parts: practical and legal":"Extras: practical","Extra parts: lights":"Extras: lights","Extra parts: engine, wheels and handling":"Extras: mechanical","Extra parts: outside":"Extras: outside","Trim & protection":"Trim & care"})[c]||c;
   if(priceCat!=="All"&&!groups.some(([c])=>c===priceCat))priceCat=groups[0][0];
@@ -161,7 +162,7 @@ $("priceTable").addEventListener("click",e=>{const u=e.target.closest("[data-unt
 const postTry=p=>{if(!p.try)return"";try{if(!localPlan(p.try).apply.length)return"";}catch(e){return"";}return`<p><button class="btn sm try" type="button" data-try-phrase="${p.try}" aria-label="Try ${p.try} on the car">Try ${p.try} on the car</button></p>`;};
 // Each guide ends with a link to the next one (the last goes back to the first), so a reader always has somewhere to go.
 const postNext=i=>{if(!POSTS[i].id)return"";const ids=POSTS.filter(q=>q.id);if(ids.length<2)return"";const k=ids.indexOf(POSTS[i]),n=ids[(k+1)%ids.length];
-  return`<p class="post-next"><a href="#journal/${n.id}">Next guide: ${n.t} <span aria-hidden="true">→</span></a></p>`;};
+  return`<p class="post-next"><a href="#journal/${n.id}">Next guide: ${n.t}</a></p>`;};
 /* Each article: the title is a real heading (so screen readers can jump between articles), and only "Read article" is the
    open/close button. Clicking the title or intro still opens it for mouse users. #journal/<id> links open the <details>. */
 $("posts").innerHTML=POSTS.map((p,i)=>`<article class="post" aria-labelledby="post-t${i}"><span class="meta">${p.m}</span><h2 class="sub" id="post-t${i}">${p.t}</h2><p class="intro">${p.s}</p><details${p.id?` id="guide-${p.id}"`:""}><summary class="more"><span class="more-open">Read article<span class="visually-hidden">: ${p.t}</span></span><span class="more-close">Close article<span class="visually-hidden">: ${p.t}</span></span></summary><div class="content">${p.c}${postTry(p)}${postNext(i)}</div></details></article>`).join("");

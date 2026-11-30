@@ -76,3 +76,11 @@ Home's is the gear gate (above), and Models' is the name plate for each car. The
 | Journal | Dashboard lights | Each topic is a light that filters the guides; press it again to switch it off. Links to a hidden guide show it again. A new topic needs an icon in `ICON`. |
 | Test drive | Rev counter | Drawn for each car's `redline`. `drive.js` moves the needle with `dialTo(rpm)`. It sweeps once when the engine starts. |
 | About | Green UK road sign | CSS, with the page links and small SVG arrows in `index.html`. |
+
+## Keep it tidy
+- **Say things once.** Don't repeat what's already on screen, such as step numbers, totals or the site's name.
+- **Build's steps only show on Build.** Photo Studio and Interior share its 3D view, but not its step bar, step heading or Back/Next buttons.
+- **Set-up help for the owner goes in README and docs, not on the page.** The one exception is when eBay refuses the keys, because the owner needs to see that. The site doesn't ask eBay for parts until `/api/status` says it's set up.
+- **The 3D model credit must always be readable (CC BY).** On phones it has its own line under the turn buttons.
+- **Check phone widths with parts fitted and step 2 open.** Hidden screen-reader text in a sideways-scrolling strip makes the whole page wider unless the strip has `position:relative`.
+- **Each visit starts with a standard car on purpose.** Save build keeps a build for later.

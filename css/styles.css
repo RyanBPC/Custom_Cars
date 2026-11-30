@@ -79,7 +79,6 @@ section+section{border-top:1px solid var(--line)}
 #studio{padding-block:28px 56px}
 .studio-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
 .studio-head h1{font-family:var(--f-body);font-stretch:80%;font-weight:780;font-size:clamp(30px,4.6vw,54px);letter-spacing:-.015em;max-width:16ch}
-.studio-head h1 em{font-style:normal;color:var(--accent)}
 .studio-head p{max-width:46ch;color:var(--muted)}
 /* Desktop: car and build sheet on the left, chat down the right.
    Smaller screens: one column of car, chat, then build sheet. The HTML is in that same order. */
@@ -114,7 +113,6 @@ section+section{border-top:1px solid var(--line)}
 /* The compare slider is an invisible range input, so show focus on the stage itself. */
 .stage:has(#split:focus-visible)::after{content:"";position:absolute;inset:0;border:3px solid var(--accent);z-index:6;pointer-events:none}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-80%) scale(.8)}12%{opacity:1;transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-115%)}}
-.stage .platechip{position:absolute;left:12px;bottom:12px;z-index:2}
 
 .under{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-top:1px solid var(--line)}
 .carname{display:flex;flex-direction:column;min-width:0}
@@ -257,8 +255,6 @@ form.ask input:focus{outline:none;border-color:var(--accent)}
 .speedo{display:flex;align-items:baseline;gap:8px}
 .speedo b{font-family:var(--f-mono);font-size:56px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
 .speedo span{color:var(--muted)}
-.rpm{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;position:relative}
-.rpm i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent),#e8c98f 70%,var(--bad));width:0}
 .drive-who{margin:0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}
 .drive-who b{color:var(--fg)}
 .drive-change{color:var(--muted);text-decoration:underline}
@@ -281,7 +277,7 @@ table.prices tr.cat th{text-align:left;text-transform:uppercase;font-weight:inhe
 table.prices .try{display:block;margin-top:6px;width:max-content}
 table.prices .oncar{display:block;margin-top:6px;width:max-content;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:3px 10px}
 table.prices .untry{margin-top:6px}
-table.prices tr.fitted td:first-child{font-weight:600}
+table.prices tr.on-car td:first-child{font-weight:600}
 .pricebuild{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
 .pricebuild a{color:var(--accent);white-space:nowrap}
 table.prices td.p{font-family:var(--f-mono);text-align:right;white-space:nowrap}
@@ -388,10 +384,6 @@ footer .credits a{color:var(--muted)}
 .ai3d input[type=range]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;z-index:3}
 .ai3d .lbl{z-index:4}.ai3d .ai3d-l{left:12px}.ai3d .ai3d-r{right:12px;color:var(--accent)}
 .ai3d .ai3d-note{top:auto;bottom:12px;left:12px;font-family:var(--f-body);letter-spacing:.03em;font-size:12px;color:var(--fg)}
-.ai3d-close{position:absolute;right:10px;bottom:10px;z-index:5}
-.ai3d .ai3d-stale{top:44px;left:12px;font-family:var(--f-body);font-size:12px;letter-spacing:.03em;color:#ffcf6b}
-.ai3d-empty{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:#0b0e12;color:var(--fg);font-size:14px}
-.ai3d-empty p{margin:0;max-width:420px;color:var(--muted)}.ai3d-empty p strong{color:var(--fg)}
 .viewtabs button[aria-pressed="true"]{background:var(--surface-2);color:var(--fg)}
 
 /* stock vs build stat cards */
@@ -408,9 +400,6 @@ footer .credits a{color:var(--muted)}
 .spin-shots{position:absolute;z-index:4;bottom:56px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
 .spin-shots .btn{background:rgba(13,16,21,.8)}
 .viewer3d.inside .spin-lbl,.viewer3d.inside .spin-split,.viewer3d.inside #spinNotShown,body.inside-car [data-spin=mode],.viewer3d.inside #spinShots,.viewer3d.inside #spinModeHint{display:none!important}
-.spin-tools-2{position:absolute;z-index:4;right:10px;top:52px;display:flex;gap:6px}
-.spin-tools-2 .btn{background:rgba(13,16,21,.8)}
-.spin-tools-2 .btn.primary{background:var(--accent)}
 .viewnote{font-size:13px;color:var(--muted)}
 
 /* ---------- refresh: cleaner, easier to read, soft colour gradient (still dark) ---------- */
@@ -425,7 +414,6 @@ nav.main a{font-size:14px}
 nav.main a:hover{background:rgba(255,255,255,.06)}
 section+section{border-top-color:rgba(255,255,255,.05)}
 section{padding-block:64px}
-.studio-head h1 em{background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent}
 .studio-head p{font-size:16.5px;line-height:1.65}
 .eyebrow{background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent}
 /* Panels: a faint top-lit sheen and a hairline edge instead of flat boxes. */
@@ -500,7 +488,6 @@ footer{border-top-color:rgba(255,255,255,.06);font-size:13px}
 #home.no-photo .hero img{display:none}
 .hero-text{position:relative;z-index:1;padding-block:48px 40px;width:100%}
 .hero-text h1{font-family:var(--f-body);font-stretch:80%;font-weight:780;font-size:clamp(34px,5.4vw,64px);letter-spacing:-.015em;line-height:1.05;margin:.2em 0 .3em;max-width:14ch}
-.hero-text h1 em{font-style:normal;background:var(--grad-accent);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero-text p{max-width:46ch;color:var(--muted);margin:0 0 20px}
 .hero-btns{display:flex;flex-wrap:wrap;gap:10px}
 .hero-text .hero-back{margin:16px auto 0;max-width:none;font-size:14px;color:rgba(255,255,255,.85)}
@@ -551,7 +538,6 @@ nav.main a[aria-current="page"],.navmore summary[aria-current="page"]{background
 .eyebrow{background:none;color:var(--muted);-webkit-background-clip:border-box;background-clip:border-box;font-size:12px;font-weight:600;letter-spacing:.22em}
 h2,.sec-head h1{font-stretch:100%;font-weight:600;letter-spacing:-.015em}
 .studio-head h1,.hero-text h1{font-stretch:100%;font-weight:600;letter-spacing:-.02em}
-.studio-head h1 em,.hero-text h1 em{background:none;color:var(--accent);-webkit-background-clip:border-box;background-clip:border-box}
 section{padding-block:72px}
 .sec-head{margin-bottom:36px}
 .btn{border-radius:999px;padding:10px 18px}
@@ -652,9 +638,6 @@ nav.main .wip-mark{font-size:0;width:7px;height:7px;padding:0;margin-left:4px;ba
 .price-search input{flex:1 1 220px;max-width:340px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px;min-height:40px}
 .price-search select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px;min-height:40px}
 table.prices td.none{color:var(--muted);text-align:left}
-.brand-group{margin:0 0 28px}
-.brand-group h2{font-size:20px;margin:0 0 12px;display:flex;align-items:baseline;gap:10px}
-.brand-group h2 small{font-size:13px;font-weight:400;color:var(--muted)}
 .picker.brands{padding-bottom:4px;border-bottom:0}
 .picker.brands button{font-weight:600}
 .picker.brands + .picker{padding-top:6px}
@@ -704,7 +687,6 @@ table.prices td.none{color:var(--muted);text-align:left}
 .flow-step{scroll-margin-top:130px;margin:0 0 18px}
 #flowParts,#flowPhoto{margin-top:44px}
 .flow-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
-.flow-num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);font:600 14px var(--f-mono);flex:none}
 .flow-head h2{margin:2px 0 4px;font-size:clamp(22px,2.4vw,28px);font-weight:650;letter-spacing:-.01em}
 .flow-head p{margin:0;color:var(--muted);max-width:62ch}
 .flow-car{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,420px);overflow:hidden}
@@ -835,7 +817,7 @@ table.prices td.none{color:var(--muted);text-align:left}
   --muted:#9aa1aa;       /* Fog */
   --f-mono:var(--f-body);/* numbers use Archivo's tabular figures, not a monospace face */
 }
-.mono,.tag,.flow-num,.flow-steps button b{font-variant-numeric:tabular-nums}
+.mono,.tag,.flow-steps button b{font-variant-numeric:tabular-nums}
 /* Wordmark: wide and heavy instead of letter-spaced. */
 .logo{font-stretch:125%;font-weight:800;letter-spacing:.04em}
 /* Headlines: Archivo at its wide setting. */
@@ -1019,9 +1001,6 @@ select,.plate-style select{background-color:var(--bg);color:var(--fg)}
 .jobcard .pricebuild a{display:block;margin-top:10px;color:#14171a;font-weight:650;white-space:normal}
 .jobcard :focus-visible{outline-color:#14171a}
 
-/* Fitted rows share a class name with the build sheet's grid list, which broke them into stacked pieces on wide screens. */
-@media (min-width:600.02px){table.prices tr.fitted{display:table-row}}
-
 /* Journal: dashboard lights */
 .dash{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:26px;padding:10px;border-radius:18px;background:#08090b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .dash button{flex:1 1 104px;display:grid;justify-items:center;gap:7px;padding:13px 8px 11px;border:0;border-radius:12px;background:none;color:#a9b0ba;font-size:13px;font-weight:500;cursor:pointer}
@@ -1054,7 +1033,6 @@ select,.plate-style select{background-color:var(--bg);color:var(--fg)}
 .dial .speedo{position:absolute;left:0;right:0;top:60%;transform:translateY(-50%);flex-direction:column;align-items:center;gap:0}
 .dial .speedo b{font-stretch:112%;font-weight:750;font-size:46px}
 .dial .speedo span{font-size:13px}
-.dial+.rpm{display:none}
 
 /* About: the page links as a green UK road sign on two posts */
 .about-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 28px;margin-bottom:64px;padding:26px 30px;border-radius:18px;background:#00653a;box-shadow:inset 0 0 0 6px #00653a,inset 0 0 0 10px #fff}
@@ -1086,4 +1064,24 @@ select,.plate-style select{background-color:var(--bg);color:var(--fg)}
   .dash button{padding:10px 2px;font-size:12px;overflow-wrap:anywhere}
   .posts,#guideGrid{grid-template-columns:minmax(0,1fr)}
   .about-links{grid-template-columns:minmax(0,1fr);padding:20px 18px}
+}
+
+/* ===== Tidy-up ===== */
+/* Photo Studio and Interior are their own pages, so Build's steps, step heading and Back/Next buttons only show on Build. */
+body[data-page="photo"] #flowSteps,body[data-page="photo"] #flowBuild,body[data-page="photo"] .flow-nav,
+body[data-page="interior"] #flowSteps,body[data-page="interior"] #flowBuild,body[data-page="interior"] .flow-nav{display:none}
+/* Step 1: with no photo yet, "Add photo" sits under its text instead of off in the corner. */
+.myphoto:not(.has){align-content:center;gap:14px}
+.myphoto:not(.has) .myphoto-empty{margin-bottom:0}
+.myphoto:not(.has) .myphoto-actions{position:static}
+/* Garage: Compare, price and buttons line up along the bottom of every card. */
+.card .cmp-tick{margin-top:auto}
+.card .cmp-tick+.row{margin-top:0}
+/* These tab strips scroll sideways on phones: keep their hidden screen-reader text inside, or it makes the whole page wider. */
+.opt-cats,.flow-tabs,.brand-tabs,.picker{position:relative}
+/* Phones: the 3D model credit gets its own full line at the bottom of the 3D view (its licence needs it readable), with the buttons above it. */
+@media (max-width:600px){
+  .viewer3d .spin-chip{left:6px;right:6px;bottom:5px;max-width:none;padding:2px 6px;font-size:11px;line-height:1.35;letter-spacing:0;text-align:center;white-space:normal;overflow:visible}
+  .viewer3d .spin-tools{bottom:34px}
+  .viewer3d .spin-shots{bottom:74px}
 }
