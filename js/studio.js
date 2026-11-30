@@ -98,7 +98,7 @@ $("shareBtn").addEventListener("click",async()=>{
   const local=/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
   try{
     await navigator.clipboard.writeText(link);b.textContent="Link copied ✓";setTimeout(()=>{b.textContent="Copy build link";},2500);
-    if(local) addAI("Link copied. It reopens this build on this computer while the site is running. To show a friend, use Save picture.");
+    if(local) addAI("Link copied. It reopens this build on this computer while the site is running. To show a friend, use Save picture."+(privateReg(state.mods)?" To keep it private, your reg isn't in the link.":""));
   }
   catch(e){window.prompt(local?"Copy this link to reopen your build on this computer:":"Copy this link to keep or share your build:",link);}
 });

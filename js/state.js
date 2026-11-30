@@ -36,12 +36,30 @@ function sanitize(id,p,c){
 function sanitizeAll(m,c){const o={};for(const k in m) if(MODS[k]) o[k]=sanitize(k,m[k],c);return o;}
 
 /* ---------- build links ---------- */
-// A shared link carries the car and parts (not the plate) as ?b=... before the #tab.
-function buildCode(){const j=JSON.stringify({c:state.car,m:state.mods});return btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+// A copy of the parts with no number plate regs in it (Website #312); the car's own parts are left as they are.
+// Regs go from the private plate, and from made-up (unpriced) parts like "My reg ry04 car": any current-style reg
+// (the year numbers are 02-29 or 51-79, so "TE37" is safe), and older or short ones if the part mentions a reg or plate.
+const REG_NOW=/\b[a-z]{2}(?:0[2-9]|[12]\d|5[1-9]|[67]\d)\s?[a-z]{3}\b/gi;
+const REG_ANY=/\b(?:[a-z]{2}\d{2}\s?[a-z]{3}|[a-z]\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,4}[a-z]{0,3}|\d{1,4}[a-z]{1,3})\b/gi;
+function withoutRegs(mods){
+  if(!mods||!mods.custom||!Array.isArray(mods.custom.items)) return mods;
+  const items=mods.custom.items.map(it=>{
+    const o={...it}; delete o.reg;
+    if(o.price==null){
+      const re=/\b(?:reg|registration|plates?)\b/i.test(o.name+" "+o.text)?REG_ANY:REG_NOW;
+      const clean=s=>String(s||"").replace(re," ").replace(/\s+/g," ").trim();
+      o.name=clean(o.name)||"Custom part"; o.text=clean(o.text);
+    }
+    return o;
+  });
+  return {...mods,custom:{...mods.custom,items}};
+}
+// A shared link carries the car and parts (no plate or private reg) as ?b=... before the #tab.
+function buildCode(){const j=JSON.stringify({c:state.car,m:withoutRegs(state.mods)});return btoa(unescape(encodeURIComponent(j))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function buildLink(){return location.origin+location.pathname+"?b="+buildCode()+"#build";}
 // Opening a build link fits that build (checked by sanitizeAll), then tidies the address so a reload starts as normal.
 try{const code=new URLSearchParams(location.search).get("b");if(code){
   const j=JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,"+").replace(/_/g,"/")))));
-  if(j&&CARS.some(c=>c.id===j.c)&&j.m&&typeof j.m==="object"){if(j.c!==state.car){state.car=j.c;state.plate="";state.plateCar=null;}state.mods=sanitizeAll(j.m,car());window.fromBuildLink=true;}
+  if(j&&CARS.some(c=>c.id===j.c)&&j.m&&typeof j.m==="object"){if(j.c!==state.car){state.car=j.c;state.plate="";state.plateCar=null;}state.mods=withoutRegs(sanitizeAll(j.m,car()));window.fromBuildLink=true;}
   history.replaceState(null,"",location.pathname+location.hash);
 }}catch(e){}
