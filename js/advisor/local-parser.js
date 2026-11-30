@@ -289,7 +289,7 @@ function planParts(text){
   }
   // "Private plate RY04 CAR", "private plate with RY04 CAR", "private reg RY4N": the reg straight after, if it looks like a UK reg (Car #311).
   // It has to end there (or at "and", a comma...), and sizes, wheel names and the site's own list of car names ("19in", "TE37") are never read as a reg.
-  const PRIV_REG_RE=/\b(?:private|personal(?:ised|ized)?|custom|cherished)\s+(?:number\s+)?(?:plates?|reg(?:istration)?)\s*:?\s+(?:(?:with|saying|says|reading)\s+)?(?:(?:the|my)\s+)?(?:reg(?:istration)?\s+)?["']?([a-z]{1,3}\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,3}[a-z]{1,3}|[a-z]{1,3}\s?\d{1,4}|\d{1,4}[a-z]{1,3})(?=["']?\s*(?:$|[,.;!?&+]|(?:and|with|on|plus|please|pls|then|also)\b))["']?/;
+  const PRIV_REG_RE=/\b(?:private|personal(?:ised|ized)?|custom|cherished)\s+(?:number\s+)?(?:plates?|reg(?:istration)?)\s*:?\s+(?:(?:with|is|saying|says|reading)\s+)?(?:(?:the|my)\s+)?(?:reg(?:istration)?\s+)?["']?([a-z]{1,3}\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,3}[a-z]{1,3}|[a-z]{1,3}\s?\d{1,4}|\d{1,4}[a-z]{1,3})(?=["']?\s*(?:$|[,.;!?&+]|(?:and|with|on|plus|please|pls|then|also)\b))["']?/;
   const NOT_REG=/^(?:(?:and|the|for|add|fit|put|set|on|in|at|to|of|or|my|a|is|get|but|no|x|mk|te|ce|rpf|bbs)\s?\d+[a-z]*|\d+(?:st|nd|rd|th|in|ins|mm|cm|k|kg|s|d|x|v|w|hp|ps|bhp|nm|mph)|(?:4d|3d).*)$/;
   if(!regPlate){
     const pm=String(text).toLowerCase().replace(/\s+/g," ").trim().match(PRIV_REG_RE);
@@ -302,7 +302,21 @@ function planParts(text){
   }
   // Plate styles: "3d gel plates", "4d plates", "4d gel plates", "square plate", "short plates", "red border", "union jack plates".
   let plateStyle=null;
-  const tl=" "+String(text).toLowerCase().replace(/\s+/g," ")+" ";
+  // "Put the standard plate back", "put my old reg back", "go back to my old plate": only the private plate comes off (Car #314).
+  // Other extras and the plate style stay. "Standard plates" is still a plate style, so only "old/original/previous" take the plural.
+  const STD_REG=String.raw`(?:the\s+|my\s+|its\s+)?(?:(?:standard|normal|stock|factory)\s+(?:(?:number\s+)?plate|reg(?:istration)?(?:\s+plate)?)|(?:old|original|previous)\s+(?:(?:number\s+)?plates?|reg(?:istration)?(?:\s+plates?)?))`;
+  const STD_REG_RE=new RegExp(String.raw`\b(?:(?:put|bring|get|want|have)\s+${STD_REG}\s+back(?:\s+on)?|(?:put|bring)\s+back\s+${STD_REG}|(?:(?:go|put|change|swap|switch)\s+(?:(?:it|(?:my|the)\s+(?:private\s+)?(?:(?:number\s+)?plate|reg(?:istration)?))\s+)?)?back\s+to\s+${STD_REG})(?=\s*(?:$|[,.;!?&+]|(?:and|with|on|plus|please|pls|then|also)\b))`);
+  let regOff=false, styleText=String(text).toLowerCase().replace(/\s+/g," ").trim();
+  const stdM=regPlate?null:styleText.match(STD_REG_RE);
+  if(stdM){
+    const on=((state.mods.custom&&state.mods.custom.items)||[]).map(i=>i.name), plateGone=/plate/.test(stdM[0])&&on.some(n=>/^(?:Front|Rear) plate delete$/.test(n));
+    styleText=styleText.replace(STD_REG_RE," "); // so "standard plate" doesn't change the plate style too
+    t=t.replace(STD_REG_RE,plateGone?" plate back ":" "); // deleted plates go back on as well (read below)
+    regOff=on.includes("Private number plate");
+    if(regOff) notes.push("Your car is back on its standard reg.");
+    else if(!plateGone) notes.push("Your car already has its standard reg: there's no private plate fitted.");
+  }
+  const tl=" "+styleText+" ";
   if(/\bplates?\b|\bborder\b/.test(tl)&&!/\b(?:no|remove|delete|take off|without)\s+(?:the\s+|both\s+)?(?:front\s+|rear\s+|back\s+)?(?:number\s+)?plates?\b/.test(tl)){
     const st={};
     if(/\b4d\b|laser[- ]?cut|raised (?:acrylic )?letters/.test(tl)) st.finish=/\bgel\b|\bgloss(?:y)?\b|\b3d\b/.test(tl)?"4dgel":"4d";
@@ -530,6 +544,7 @@ function planParts(text){
   const inRemoval=s=>remWords.some(w=>s.split(" ").some(x=>x.length>3&&w.includes(x.toLowerCase())));
   let items=had.filter(i=>!inRemoval(i.name.toLowerCase()));
   if(plateBack.length) items=items.filter(i=>!plateBack.includes(i.name));
+  if(regOff) items=items.filter(i=>i.name!=="Private number plate");
   if(regPlate) items=[...items.filter(i=>i.name!=="Private number plate"),{name:"Private number plate",in3d:true,price:250,text:"",reg:regPlate}];
   if(plateStyle){const it=plateStyleItem(plateStyle); items=[...items.filter(i=>i.name!=="Styled number plates"),...(it?[it]:[])];}
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
