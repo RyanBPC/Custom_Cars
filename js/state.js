@@ -39,8 +39,9 @@ function sanitizeAll(m,c){const o={};for(const k in m) if(MODS[k]) o[k]=sanitize
 // A copy of the parts with no number plate regs in it (Website #312); the car's own parts are left as they are.
 // Regs go from the private plate, and from made-up (unpriced) parts like "My reg ry04 car": any current-style reg
 // (the year numbers are 02-29 or 51-79, so "TE37" is safe), and older or short ones if the part mentions a reg or plate.
+// Those can have a space ("RYN 1", "1 RYN"). A short word beside a number can go too; better that than leak a reg (#316).
 const REG_NOW=/\b[a-z]{2}(?:0[2-9]|[12]\d|5[1-9]|[67]\d)\s?[a-z]{3}\b/gi;
-const REG_ANY=/\b(?:[a-z]{2}\d{2}\s?[a-z]{3}|[a-z]\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,4}[a-z]{0,3}|\d{1,4}[a-z]{1,3})\b/gi;
+const REG_ANY=/\b(?:[a-z]{2}\d{2}\s?[a-z]{3}|[a-z]\d{1,3}\s?[a-z]{3}|[a-z]{3}\s?\d{1,3}[a-z]|[a-z]{1,3}\d{1,4}[a-z]{0,3}|(?!reg\b)[a-z]{1,3}\s\d{1,4}(?:\s?[a-z]{1,3})?|\d{1,4}\s?[a-z]{1,3})\b/gi;
 function withoutRegs(mods){
   if(!mods||!mods.custom||!Array.isArray(mods.custom.items)) return mods;
   const items=mods.custom.items.map(it=>{
