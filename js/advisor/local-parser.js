@@ -132,7 +132,7 @@ const BACK_END=String.raw`(?=\s*(?:$|[,.;!?&+]|(?:and|with|plus|please|pls|then|
 const BACK_NOT=String.raw`(?<!\b(?:don'?t|do not|never|not)\s+(?:want\s+(?:to\s+)?)?|\b(?:what|which|is|are|was|were)\s+(?:(?:is|are|was|were|this|that|these|those|it|the|my)\s+)*)`; // nor a question: "is that the exhaust it came with"
 // "Put the old wheels back", "back to my old exhaust", "the wheels it came with": the same as "standard wheels".
 // Not the spoiler: the car's own may be none at all, so "put my old spoiler back" can mean one that was taken off.
-const OLD_PART=String.raw`(wheels|rims|alloys|exhaust|suspension|brakes|calipers|paint|colou?r)`;
+const OLD_PART=String.raw`(wheels|rims|alloys|exhaust|suspension|brakes|calipers|paint|colou?r|bumpers?|(?:head)?lights)`;
 const OLD_BACK_RE=new RegExp(BACK_NOT+String.raw`\b(?:(?:put|bring|get|want|have)\s+(?:the\s+|my\s+|its\s+)?(?:old|previous|original|standard|stock|factory)\s+${OLD_PART}\s+back(?:\s+on)?|(?:put|bring)\s+back\s+(?:the\s+|my\s+|its\s+)?(?:old|previous|original|standard|stock|factory)\s+${OLD_PART}|(?:(?:go|put it|change|swap|switch)\s+)?back\s+to\s+(?:the\s+|my\s+|its\s+)?(?:old|previous)\s+${OLD_PART}|(?:(?:put|go|fit|want|get|have)\s+)?(?:back\s+(?:to\s+|on\s+)?)?(?:the\s+)?${OLD_PART}\s+(?:that\s+|which\s+)?(?:it|the car|she)\s+came\s+with(?:\s+back(?:\s+on)?)?)`+BACK_END,"g");
 // "Put the original seats back", "back to standard seats", "seats back to standard", or just "standard seats".
 const STOCK_WORD="(?:standard|stock|original|oem|factory|normal)", ANY_SEATS=String.raw`(?:the\s+|my\s+)?(?:(?!(?:rear|back|heated)\b)[a-z]+\s+){0,2}seats?`;
@@ -141,6 +141,21 @@ const STOCK_SEATS=String.raw`(?:the\s+|my\s+|its\s+)?(?:${STOCK_WORD}|old|previo
 const STOCK_SEATS_RE=new RegExp(BACK_NOT+String.raw`\b${SEATS_OUT}(?:(?:put|bring|get|want|have)\s+${STOCK_SEATS}\s+back(?:\s+(?:in|on))?|(?:put|bring)\s+back\s+${STOCK_SEATS}|(?:(?:go|put it|change|swap|switch)\s+)?back\s+to\s+${STOCK_SEATS}|(?:put|set|take|bring|turn|change|switch|swap)\s+(?:the\s+|my\s+)?seats?\s+(?:back\s+)?to\s+(?:the\s+)?${STOCK_WORD}(?:\s+(?:ones|seats))?|seats?\s+back\s+to\s+${STOCK_WORD}|(?:swap|change|replace)\s+${ANY_SEATS}\s+(?:back\s+)?(?:for|with|to)\s+(?:the\s+|my\s+)?(?:${STOCK_WORD}|old|previous)\s+(?:seats?|ones)|(?:(?:put|go|fit|want|get|have)\s+)?(?:back\s+(?:to\s+|in\s+)?)?(?:the\s+)?seats\s+(?:that\s+|which\s+)?(?:it|the car|she)\s+came\s+with(?:\s+back(?:\s+(?:in|on))?)?|(?<=(?:^|[,.;!]|\b(?:and|then|want|have|fit|with|please))\s*(?:the\s+)?)${STOCK_WORD}\s+(?:front\s+)?seats?)`+BACK_END,"g");
 // The extras that replace or re-cover the car's own seats; heated seats, harnesses and seat belts are add-ons and stay.
 const SEAT_PARTS=["Bucket seats","Seat covers"];
+// Going back to one standard area (Car #320, #322): what comes off for each. Everything else stays on the car.
+const STOCK_AREAS={
+  seats:{word:"seats?",items:SEAT_PARTS,are:"seats are"},
+  engine:{word:String.raw`(?:engine|ecu)(?:\s+(?:re)?map|\s+tune|\s+power)?|(?:re)?map|tune|power`,mods:["tune"],items:[],are:"engine map is"},
+  "steering wheel":{word:String.raw`steering(?:\s+wheel)?`,items:["Sport steering wheel"],are:"steering wheel is"},
+  bonnet:{word:"bonnet|hood",items:["Carbon-fibre bonnet","Bonnet vents","Bonnet pins","Bonnet wrap","Air scoop"],are:"bonnet is"},
+  interior:{word:"interior|cabin",items:[...SEAT_PARTS,"Sport steering wheel","Roll cage","Racing harnesses","Coloured seat belts","Dashboard trim","Floor mats","LED ambient interior lighting","LED interior bulbs","Short shifter","Alloy pedal covers","Boost gauge","Shift lights"],are:"interior is"}};
+const areaOf=w=>Object.keys(STOCK_AREAS).find(k=>new RegExp(String.raw`(?:^|\s)(?:${STOCK_AREAS[k].word})$`).test(w));
+const AREA=Object.keys(STOCK_AREAS).filter(k=>k!=="seats").map(k=>STOCK_AREAS[k].word).join("|"); // seats have their own rule above
+const OLD_AREA=String.raw`(?:the\s+|my\s+|its\s+)?(?:${STOCK_WORD}|old|previous)\s+(${AREA})`;
+// "Put the standard bonnet back", "back to the standard map", "back to standard power".
+const AREA_BACK_RE=new RegExp(String.raw`\b(?:(?:put|bring|get|want|have)\s+${OLD_AREA}\s+back(?:\s+(?:on|in))?|(?:put|bring)\s+back\s+${OLD_AREA}|(?:(?:go|put it|change|swap|switch)\s+)?back\s+to\s+${OLD_AREA})`+BACK_END,"g");
+// Words before "back to standard" that mean the whole car, so it's still a full reset.
+const WHOLE_CAR=/(?:^|\s)(?:it|this|that|her|him|she|them|everything|all|lot|thing|things|whole|car|motor|vehicle|build|mods|parts|upgrades|way|same)$/;
+const NOT_BACK=/\b(?:don'?t|do not|never|not)\s+(?:(?:want|need)\s+(?:to\s+)?)?(?:(?:put|set|take|bring|turn|change|switch|return|have|get|go)\s+)?$/;
 function planParts(text){
   let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
@@ -191,7 +206,7 @@ function planParts(text){
   // "remove all" only counts as a reset when nothing specific follows ("remove all the stripes" just removes stripes).
   const RESET_RE=/\b(reset|(?:put it |take it |go )?back to (?:stock|standard|original|factory)|undo (?:everything|it all|all|the lot)|clear (?:everything|it all|the lot)|start (again|over)|remove (everything|all(?=\s*(?:$|[,.;!]|\band\b|\bthe (?:mods|parts|upgrades)\b|\bmods\b|\bparts\b|\bupgrades\b|\bof it\b))))\b/g;
   // "Stock wheels", "standard exhaust", "put the wheels back to stock" take that part off (back to the factory one), so they're read before the reset rule.
-  const STOCK_PART={wheel:"wheels",wheels:"wheels",rim:"wheels",rims:"wheels",alloy:"wheels",alloys:"wheels",exhaust:"exhaust",suspension:"suspension",height:"suspension","ride height":"suspension",brake:"brakes",brakes:"brakes",calipers:"brakes",lights:"lights",headlights:"lights",taillights:"lights","tail lights":"lights",windows:"tint",glass:"tint",spoiler:"spoiler",bumpers:"body kit",paint:"wrap",colour:"wrap",color:"wrap"};
+  const STOCK_PART={wheel:"wheels",wheels:"wheels",rim:"wheels",rims:"wheels",alloy:"wheels",alloys:"wheels",exhaust:"exhaust",suspension:"suspension",height:"suspension","ride height":"suspension",brake:"brakes",brakes:"brakes",calipers:"brakes",lights:"lights",headlights:"lights",bumper:"body kit",taillights:"lights","tail lights":"lights",windows:"tint",glass:"tint",spoiler:"spoiler",bumpers:"body kit",paint:"wrap",colour:"wrap",color:"wrap"};
   // "Quieter exhaust" / "make the exhaust quieter" means back to the standard exhaust, the quietest one.
   const QUIET_RE=/\b(?:quiet(?:er)?|silent|less (?:loud|noisy)|toned?[- ]down)\s+(?:the\s+)?exhausts?\b|\bexhausts?\s+(?:a (?:bit|little|lot)\s+)?(?:quieter|less (?:loud|noisy))\b|\b(?:tone|turn)\s+(?:the\s+)?exhausts?\s+down\b|\bmake\s+(?:it|the car|her|him)\s+(?:a (?:bit|little|lot)\s+)?(?:quieter|less (?:loud|noisy))\b|\bquieter\s+please\b|\b(?:it'?s|its|it is|exhaust is|way)?\s*too (?:loud|noisy)\b/g;
   // "Get rid of everything", "take it all off", "make it standard again" mean back to stock, not the "everything" track build (Car #235).
@@ -216,6 +231,27 @@ function planParts(text){
   t=t.replace(OLD_BACK_RE,(m,...g)=>toStock(g.slice(0,4).find(Boolean)));
   let seatsStock=false;
   t=t.replace(STOCK_SEATS_RE,()=>{seatsStock=true; return " ";});
+  // "Put the interior / engine / bonnet back to standard" takes off only that part; it used to clear the whole car (Car #320, #322).
+  const areas=[], askBack=[], leftAlone=[];
+  const addArea=k=>{if(!areas.includes(k)) areas.push(k);};
+  t=t.replace(AREA_BACK_RE,(m,...g)=>{
+    const w=g.slice(0,3).find(Boolean), at=g.find(x=>typeof x==="number");
+    if(NOT_BACK.test(t.slice(0,at))) leftAlone.push(w); else addArea(areaOf(w));
+    return " ";});
+  const PART_NOUN=`(?:${Object.values(STOCK_AREAS).map(a=>a.word).join("|")}|${SP.slice(1,-1)}|grilles?|roof|mirrors?|badges?|tyres?|trim|dash(?:board)?|skirts?|splitter|diffuser|arches|plates?)`;
+  // One part ("my wheels", "the carbon bonnet"), or a list ("the interior and the engine"), straight before "back to standard".
+  const ONE_PART=String.raw`(?:(?:the|my|its)\s+(?:(?!(?:and|the|my|its|back)\b)[a-z0-9-]+\s+){0,2}(?!back\b)[a-z0-9-]+|${PART_NOUN})`;
+  t=t.replace(new RegExp(String.raw`(^\s*|[,.;!?]\s*|\b(?:and|then|but|please|just|you|i|to|want|have|get|put|set|take|bring|turn|change|switch|return|make|go|don'?t)\s+)(${ONE_PART}(?:\s*(?:,|&|\band\b)\s*(?:and\s+)?${ONE_PART})*)\s+(?:go(?:es)?\s+)?back\s+to\s+(?:the\s+|its\s+)?${STOCK_WORD}\b(?!\s+(?:size\s+)?${SP.replace("(","(?:")}\b)(?:\s+(?:ones?|spec|again))?`,"g"),(m,pre,list,at)=>{
+    const parts=list.split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean).map(w=>w.replace(/^(?:the|my|its)\s+/,""));
+    const whole=w=>WHOLE_CAR.test(w)||CARS.some(x=>[...x.keys,x.make.toLowerCase(),"gti"].some(k=>w===k||w.endsWith(" "+k)));
+    if(parts.some(whole)) return m; // the car itself: left for the reset rule
+    if(NOT_BACK.test(t.slice(0,at)+pre)){leftAlone.push(...parts); return " , ";}
+    let out=" , ";
+    for(const w of parts){
+      const area=areaOf(w), sp=w.match(new RegExp(String.raw`(?:^|\s)${SP}$`));
+      if(area) addArea(area); else if(sp) out+=toStock(sp[1]); else askBack.push(w);
+    }
+    return out;});
   t=t.replace(new RegExp(String.raw`\b(?:put|set|take|bring|turn|change)\s+(?:the\s+)?`+SP+String.raw`\s+back\s+to\s+(?:stock|standard|original|factory|normal)\b`,"g"),(m,w)=>toStock(w));
   t=t.replace(new RegExp(String.raw`\b(?:back to (?:the )?)?(?:stock|standard|original|oem|factory|normal)\s+(?:size\s+)?`+SP+String.raw`\b`,"g"),(m,w)=>toStock(w));
   if(RESET_RE.test(t)){reset=true;t=t.replace(RESET_RE," ");}
@@ -576,7 +612,11 @@ function planParts(text){
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
   // "Standard brakes" / "put the original calipers back" also takes the paint off (Car #317).
   if(stockNames.includes("brakes")&&!caliperPaintAsked) items=items.filter(i=>i.name!=="Caliper paint");
-  if(seatsStock) items=items.filter(i=>!SEAT_PARTS.includes(i.name));
+  if(seatsStock) addArea("seats");
+  for(const k of areas) items=items.filter(i=>!STOCK_AREAS[k].items.includes(i.name));
+  // The remap comes off too, unless a new one was asked for.
+  const areaMods=freshCar?[]:areas.flatMap(k=>STOCK_AREAS[k].mods||[]).filter(id=>state.mods[id]&&!apply.some(a=>a.id===id)&&!remove.includes(id));
+  remove.push(...areaMods);
   if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
   if(tipOff) items=items.filter(i=>i.name!=="Exhaust tip finish");
   const removedCustom=items.length<had.length;
@@ -595,11 +635,17 @@ function planParts(text){
   const caliperNote=!calipersOff||caliperPaintAsked||reset?"":brakesWereOn?"The calipers are part of the big brake kit, so the whole kit is off and the standard brakes are back.":paintOff?"The caliper paint is off, so the calipers are back to their standard colour.":"";
   const onlyCalipers=calipersOff&&!caliperPaintAsked&&remove.every(id=>id==="brakes"||id==="custom")&&had.filter(i=>!items.includes(i)).every(i=>i.name==="Caliper paint")&&!/[a-z]/.test(kept.replace(/\b(?:please|pls|can|could|you|i|just|the|and|thanks)\b/g,""));
   if(caliperNote&&!onlyCalipers) notes.push(caliperNote);
-  // Say what happened to the seats (Car #318), on its own when nothing else was asked for.
-  const seatsGone=had.filter(i=>SEAT_PARTS.includes(i.name)&&!items.includes(i));
-  const seatNote=!seatsStock||freshCar||items.some(i=>SEAT_PARTS.includes(i.name))?"":seatsGone.length?"The standard seats are back.":"Your car already has its standard seats.";
-  const onlySeats=seatNote&&!apply.some(a=>a.id!=="custom")&&remove.every(id=>id==="custom")&&items.every(i=>had.includes(i))&&had.length-items.length===seatsGone.length&&!notes.length;
-  if(seatNote&&!onlySeats) notes.push(seatNote);
+  // Say what went back to standard (Car #318, #320), on its own when nothing else was asked for.
+  const areaItems=areas.flatMap(k=>STOCK_AREAS[k].items), areaGone=had.filter(i=>areaItems.includes(i.name)&&!items.includes(i));
+  const areaNotes=freshCar?[]:areas.filter(k=>!items.some(i=>STOCK_AREAS[k].items.includes(i.name))&&!(STOCK_AREAS[k].mods||[]).some(id=>apply.some(a=>a.id===id))).map(k=>{
+    const A=STOCK_AREAS[k], off=[...areaGone.filter(i=>A.items.includes(i.name)).map(i=>i.name.replace(/^[A-Z](?=[a-z])/,x=>x.toLowerCase())),...areaMods.filter(id=>(A.mods||[]).includes(id)).map(()=>"remap")];
+    if(!off.length) return `Your car already has its standard ${k==="engine"?"engine map":k}.`;
+    return `The standard ${A.are} back${k==="interior"?` (taken off: ${off.join(", ")})`:""}.`;});
+  const backNotes=[...areaNotes];
+  if(askBack.length) backNotes.push(`I'm not sure what to take off for the ${askBack.join(" and ")}, so I haven't changed that. Which part do you mean? Say "remove" and its name, or "put the car back to standard" to take everything off.`);
+  if(leftAlone.length) backNotes.push(`OK, I've left the ${leftAlone.join(" and ")} as it is.`);
+  const onlyBack=backNotes.length&&!reset&&!apply.some(a=>a.id!=="custom")&&remove.every(id=>id==="custom"||areaMods.includes(id))&&items.every(i=>had.includes(i))&&had.length-items.length===areaGone.length&&!notes.length&&!switchCar;
+  if(!onlyBack) notes.push(...backNotes);
   let reply;
   // Name only what's new: catalogue parts, plus extra parts that weren't on the car before.
   const names=apply.filter(a=>a.id!=="custom").map(a=>modLabel(a.id,sanitize(a.id,a.params,c)).toLowerCase()).concat(items.filter(i=>!had.includes(i)).map(i=>i.name));
@@ -608,7 +654,7 @@ function planParts(text){
   if(reset&&names.length) reply=[switchMsg,`Back to stock, then fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
   else if(reset) reply=[switchMsg,"Back to stock. Clean slate. What shall we start with?"].filter(Boolean).join(" ");
   else if(names.length) reply=[switchMsg,`Fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
-  else if(onlySeats) reply=seatNote;
+  else if(onlyBack) reply=backNotes.join(" ");
   else if(onlyCalipers) reply=caliperNote||"The calipers are already the standard ones, so there's nothing to take off.";
   else if(remove.length&&stockNames.length) reply=`Back to the standard ${stockNames.map(n=>n==="wrap"?"paint":n==="tint"?"windows":n).join(" and ")}. Anything else?`;
   else if(remove.length){
