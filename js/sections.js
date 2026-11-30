@@ -154,7 +154,7 @@ $("priceTable").addEventListener("click",e=>{const u=e.target.closest("[data-unt
     const t=$("priceTable").querySelector(`[data-try="${CSS.escape(name)}"]`)||$("priceSearch");t.focus();$("priceCount").textContent=`${name} taken off your car`+(name==="Side-exit exhaust"&&state.mods.exhaust?". The louder exhaust is still on your car":name==="Chrome wheel finish"&&state.mods.wheels?". Your wheels are still on, in "+state.mods.wheels.finish.replace("-"," "):"");}return;}
   const b=e.target.closest("[data-try]");if(!b)return;const ph=TRY_PHRASE[b.dataset.try];if(!ph)return;
   if(typeof hideAi3d==="function") hideAi3d();
-  goTab("build"); applyPlan(localPlan(ph),ph);});
+  goTab("build"); window.seeBuild?.(); applyPlan(localPlan(ph),ph);});
 
 // Articles with a try phrase end with a button that fits that mod on the 3D car (same path as the price list).
 const postTry=p=>{if(!p.try)return"";try{if(!localPlan(p.try).apply.length)return"";}catch(e){return"";}return`<p><button class="btn sm try" type="button" data-try-phrase="${p.try}" aria-label="Try ${p.try} on the car">Try ${p.try} on the car</button></p>`;};
@@ -167,4 +167,4 @@ $("posts").innerHTML=POSTS.map((p,i)=>`<article class="post" aria-labelledby="po
 $("posts").addEventListener("click",e=>{const h=e.target.closest(".post>h2, .post>.intro, .post>.meta");if(!h||getSelection().toString())return;const d=h.parentNode.querySelector("details");if(d)d.open=!d.open;});
 $("posts").addEventListener("click",e=>{const b=e.target.closest("[data-try-phrase]");if(!b)return;const ph=b.dataset.tryPhrase;
   if(typeof hideAi3d==="function") hideAi3d();
-  goTab("build"); applyPlan(localPlan(ph),ph);});
+  goTab("build"); window.seeBuild?.(); applyPlan(localPlan(ph),ph);});

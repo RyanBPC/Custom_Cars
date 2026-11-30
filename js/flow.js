@@ -58,6 +58,8 @@ document.querySelector("#studio").addEventListener("click", e => {
   const b = e.target.closest("[data-step-to]"); if (b) showStep(+b.dataset.stepTo, true, true);
 });
 // Photo Studio and Interior are views of the 3D studio, so they open on step 2.
+// Buttons elsewhere that fit parts (Build this, Try it on the car...) call this, so you land on the step with the 3D car.
+window.seeBuild = () => showStep(1);
 function stepForHash() { if (/^#(photo|interior|ai)\b/.test(location.hash) && step !== 1) showStep(1); }
 addEventListener("hashchange", stepForHash);
 

@@ -912,3 +912,70 @@ table.prices tr.cat th{font-size:14px;font-weight:650;color:var(--fg)}
 .guide-card .meta{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
 .guide-card b{font-size:17px}
 .guide-card span:last-child{color:var(--muted);font-size:13.5px}
+
+/* ===== Gear gate hero and Models showroom (docs/DESIGN.md): the one standout idea is shifting up through a build. ===== */
+html{scroll-padding-top:76px}
+button,summary,label,a,input,select{touch-action:manipulation}
+.hero-pics{position:absolute;inset:0}
+.hero.has-gate{display:grid;grid-template-rows:1fr auto;min-height:min(calc(100svh - 58px),980px);max-height:none;background:radial-gradient(70% 62% at 68% 46%,#242b33 0%,#171b20 55%,var(--bg) 100%)}
+.hero.has-gate::after{display:none}
+/* The studio pictures fade out at every edge, so the car sits in the page instead of in a box. */
+.hero.has-gate .hero-pics{inset:auto 0 118px auto;width:min(74%,1350px);aspect-ratio:16/9;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 26%,#000 88%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 30%,#000 80%,transparent 100%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 0,#000 26%,#000 88%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 30%,#000 80%,transparent 100%);mask-composite:intersect}
+.hero.has-gate .hero-pics img{opacity:0;object-position:50% 50%;transition:opacity .3s ease}
+.hero.has-gate .hero-pics img.on{opacity:1}
+.hero.has-gate .hero-text{padding-block:clamp(28px,6vh,64px) 24px}
+.hero.has-gate .hero-text h1{font-size:clamp(40px,min(5vw,10vh),72px)}
+.shift{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px 36px;padding-block:8px 24px}
+.gate{border:0;margin:0;padding:0;min-width:0}
+.gate-plate{position:relative;width:192px;height:144px;border-radius:20px;background:linear-gradient(160deg,#2b3037,#171a1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.07)}
+.gate-slots{position:absolute;inset:0}
+.gate-slots path{fill:none;stroke:#08090b;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.gate label{position:absolute;left:calc(var(--x)*64px + 8px);top:calc(var(--y)*48px);width:48px;height:48px;display:grid;place-items:center;cursor:pointer}
+.gate label span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#20242a;color:#d5d9de;font-size:15px;font-weight:700;font-stretch:118%;font-variant-numeric:tabular-nums;transition:background-color .15s,color .15s}
+.gate label:hover span{background:#3a4048;color:#fff}
+.gate input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.gate-knob{position:absolute;left:12px;top:4px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 35% 28%,#fff 0%,#d8dbdf 38%,#8e949c 100%);color:var(--accent-ink);font-size:18px;font-weight:800;font-stretch:118%;box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.5)}
+.gate-plate:has(input:focus-visible) .gate-knob{outline:2px solid var(--fg);outline-offset:3px}
+.shift-read{min-width:0}
+.shift-hint,.shift-cost{color:#b7bdc6;font-size:14px;font-variant-numeric:tabular-nums}
+.shift-part{font-stretch:120%;font-weight:750;font-size:clamp(22px,2.5vw,34px);line-height:1.15;letter-spacing:-.02em;margin:3px 0 5px;text-wrap:balance}
+
+/* Models: a big name plate per car with its real figures, then large photos two to a row. */
+#buildGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}
+#buildGrid .build-card .art{aspect-ratio:16/9}
+#buildGrid .build-card.own{grid-column:1/-1;flex-direction:row;align-items:center;gap:20px;padding:16px 20px;border:1px dashed rgba(255,255,255,.2);border-radius:14px}
+#buildGrid .build-card.own .art{width:56px;aspect-ratio:1;border:0;flex:none}
+#buildGrid .build-card.own .plus{font-size:40px}
+#buildGrid .build-card.own .body{padding:0;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px}
+#buildGrid .build-card.own .build-this{grid-column:2;grid-row:1/3;margin:0}
+.car-band{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 32px;margin-top:28px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.car-band h2{font-stretch:125%;font-weight:800;font-size:clamp(38px,7vw,96px);line-height:1;letter-spacing:-.035em}
+.car-band p{display:flex;flex-wrap:wrap;gap:4px 24px;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.car-band b{font-weight:500}
+/* Small, useful movement: photos ease in slightly, buttons press. */
+.build-card .art img{transition:transform .35s ease}
+.build-card:hover .art img{transform:scale(1.025)}
+.btn{transition:transform .12s ease,border-color .15s,background-color .15s,filter .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+
+@media (max-width:900px){
+  .hero.has-gate{display:flex;flex-direction:column;align-items:stretch;min-height:0}
+  .hero.has-gate .hero-text{order:1;padding-block:28px 0}
+  .hero.has-gate .hero-pics{order:2;position:relative;inset:auto;width:100%;flex:none;margin-top:-8px;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 82%,transparent 100%);-webkit-mask-composite:source-over;
+    mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 82%,transparent 100%);mask-composite:add}
+  .hero.has-gate .shift{order:3;grid-template-columns:auto minmax(0,1fr);gap:16px 18px;padding-block:0 28px}
+  .hero.has-gate #shiftOpen{grid-column:1/-1}
+}
+@media (max-width:759px){
+  #buildGrid{grid-template-columns:minmax(0,1fr);gap:32px}
+  #buildGrid .build-card.own{align-items:flex-start;padding:14px}
+  #buildGrid .build-card.own .body{display:flex;align-items:flex-start}
+  #buildGrid .build-card.own .build-this{margin:12px 0 0}
+}
+@media (max-width:420px){.hero.has-gate .shift{gap:14px}.shift-hint,.shift-cost{font-size:13px}.shift-part{font-size:19px}}
+/* Guideline fixes: a focus ring for the number-plate box, and readable dropdowns on Windows. */
+.plate:focus-within{outline:2px solid var(--fg);outline-offset:3px}
+select,.plate-style select{background-color:var(--bg);color:var(--fg)}

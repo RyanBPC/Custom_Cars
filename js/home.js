@@ -12,12 +12,12 @@
     return `<div class="drawn">${carSVG(c, mods, { uid: "h" + Math.random().toString(36).slice(2, 7), hidden: true })}</div>`; };
   // photo: false in builds.js = no photo made yet, so draw the car straight away instead of two failed loads.
   const art = b => b.photo === false ? drawn(b)
-    : `<img src="${thumb(b)}" alt="" loading="lazy" width="800" height="450" data-full="${photo(b)}" data-car="${b.car}">`;
+    : `<img src="${thumb(b)}" srcset="${thumb(b)} 800w, ${photo(b)} 1920w" sizes="(min-width:760px) 600px, 92vw" alt="" loading="lazy" width="800" height="450" data-full="${photo(b)}" data-car="${b.car}">`;
   window.addEventListener("error", e => {
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.closest("#buildGrid, #popGrid") || !img.dataset.car) return;
     // No small copy? Try the full photo once before falling back to the drawn car.
-    if (img.dataset.full) { const full = img.dataset.full; delete img.dataset.full; img.src = full; return; }
+    if (img.dataset.full) { const full = img.dataset.full; delete img.dataset.full; img.removeAttribute("srcset"); img.src = full; return; }
     const cardEl = img.closest("[data-build]"), b = cardEl && BUILDS.find(x => x.id === cardEl.dataset.build);
     img.outerHTML = drawn(b || { car: img.dataset.car, text: "" });
   }, true);
@@ -52,7 +52,12 @@
     return `<article class="build-card" data-build="${b.id}" data-car="${b.car}"><div class="art">${art(b)}</div>
       <div class="body"><h3><b>${b.name}</b></h3><span>${c.make} ${c.model}</span>${priceLine(b)}<ul class="tags" aria-label="Parts">${b.tags.map(t => `<li>${t}</li>`).join("")}</ul><button type="button" class="btn primary sm build-this" aria-label="Build this: ${b.name}">Build this</button></div></article>`;
   };
-  grid.innerHTML = own + BUILDS.map(card).join("");
+  // Models is a showroom: one full-width heading per car (its name and real figures), then that car's builds.
+  const band = id => {
+    const c = CARS.find(x => x.id === id);
+    return `<div class="car-band" data-car="${id}"><h2 translate="no">${shortName(id)}</h2><p><b>${c.hp}&nbsp;hp</b> <b>0–62&nbsp;mph in ${c.t62}&nbsp;s</b> <b>Insurance group ${c.insuranceGroup}</b></p></div>`;
+  };
+  grid.innerHTML = own + [...new Set(BUILDS.map(b => b.car))].map(id => band(id) + BUILDS.filter(b => b.car === id).map(card).join("")).join("");
   // Home page "Popular builds" (Website #123): one build per car, same cards as the Models page.
   const popGrid = document.getElementById("popGrid");
   if (popGrid) popGrid.innerHTML = POPULAR.map(id => BUILDS.find(b => b.id === id)).filter(Boolean).map(card).join("");
@@ -70,7 +75,7 @@
     const btn = e.target.closest("[data-filter]"); if (!btn) return;
     const pick = btn.dataset.filter;
     filter.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", String(x === btn)));
-    grid.querySelectorAll(".build-card:not(.own)").forEach(card => { card.hidden = !!pick && card.dataset.car !== pick; });
+    grid.querySelectorAll(".build-card:not(.own), .car-band").forEach(card => { card.hidden = !!pick && card.dataset.car !== pick; });
     const ownCar = pick || "golf";
     grid.querySelector(".build-card.own").dataset.car = ownCar;
     document.getElementById("ownCarText").textContent = `Start from a stock ${shortName(ownCar)} and choose every part.`;
@@ -81,14 +86,19 @@
   });
 
   const hero = BUILDS.find(b => b.id === HERO_BUILD);
-  const heroImg = document.getElementById("heroImg");
-  // index.html already starts loading a smaller hero copy; only swap if the hero build changes.
-  const heroSrc = `photos/builds/hero/${hero.id}.jpg`;
-  const noPhoto = () => document.getElementById("home").classList.add("no-photo");
-  heroImg.alt = hero.name;
-  heroImg.onerror = () => { if (heroImg.src.includes("/hero/")) heroImg.src = photo(hero); else noPhoto(); };
-  if (!heroImg.src.endsWith(heroSrc)) heroImg.src = heroSrc;
-  else if (heroImg.complete && !heroImg.naturalWidth) heroImg.onerror();
+  const heroBox = document.getElementById("hero"), heroImg = document.getElementById("heroImg");
+  // No gear-gate pictures (e.g. the public copy, which leaves out renders of the 3D models): use the normal hero
+  // photo instead, then the full photo, then no photo at all.
+  const heroTries = [`photos/builds/hero/${hero.id}.jpg`, photo(hero)];
+  function heroFallback() {
+    heroBox.classList.remove("has-gate");
+    document.getElementById("shift").hidden = true;
+    const next = heroTries.shift();
+    if (next) { heroImg.alt = hero.name; heroImg.src = next; }
+    else document.getElementById("home").classList.add("no-photo");
+  }
+  heroImg.addEventListener("error", () => { if (!heroImg.src.includes("/shift/") || heroBox.classList.contains("has-gate")) heroFallback(); });
+  if (heroImg.complete && !heroImg.naturalWidth && heroBox.classList.contains("has-gate")) heroFallback();
 
   function openBuild(id, ownCar) {
     const b = BUILDS.find(x => x.id === id);
@@ -98,7 +108,7 @@
     if (state.car !== carId || Object.keys(state.mods).length) switchCar(carId, false);
     if (typeof hideAi3d === "function") hideAi3d();
     if (b) { applyPlan(localPlan(b.text), b.text); addAI(`This is the ${b.name}. Change anything you like: just tell me.`); }
-    goTab("build");
+    goTab("build"); window.seeBuild?.();
     if (b && b.angle != null) aimAt(b.angle);
   }
   // Turns the 3D view so the build's headline parts face you (e.g. the GT wing from behind).
@@ -138,12 +148,113 @@
       const first = box.querySelector("button"); if (first) first.focus({ preventScroll: true });
     }, 120);
   });
+  /* The gear gate: neutral is the standard car and each gear adds one part (SHIFT_BUILD in builds.js).
+     Parts are fitted one step at a time, so each gear costs exactly what its label says. */
+  (function () {
+    const c = CARS.find(x => x.id === SHIFT_BUILD.car), steps = SHIFT_BUILD.steps;
+    const knob = document.getElementById("gateKnob"), radios = [...document.querySelectorAll("#shift input[name=gear]")];
+    const src = n => `photos/builds/shift/${SHIFT_BUILD.car}-${n}.jpg`;
+    const gbp = n => "£" + n.toLocaleString("en-GB");
+    const calm = matchMedia("(prefers-reduced-motion:reduce)");
+    const alt = n => `3D model of a ${c.make} ${c.model}, ` + (n ? "with " + steps.slice(1, n + 1).map(s => s.name.toLowerCase()).join(", ") : "standard");
+    function modsAt(n) {
+      const m = {};
+      steps.slice(1, n + 1).forEach(s => {
+        const plan = localPlan(s.text) || {};
+        (Array.isArray(plan.apply) ? plan.apply : []).forEach(a => { if (a && MODS[a.id]) m[a.id] = sanitize(a.id, a.params, c); });
+      });
+      return sanitizeAll(m, c);
+    }
+    // Worked out with a standard Golf picked; your own car and build are put back untouched.
+    let table = null;
+    function plans() {
+      if (!table) {
+        const keep = { car: state.car, mods: state.mods };
+        try { state.car = c.id; state.mods = {}; table = steps.map((s, i) => { const mods = modsAt(i); return { mods, cost: buildCost(c, mods) }; }); }
+        finally { state.car = keep.car; state.mods = keep.mods; }
+      }
+      return table;
+    }
+    const spot = n => { const st = radios.find(r => +r.value === n).parentElement.style; return [st.getPropertyValue("--x") * 64, st.getPropertyValue("--y") * 48]; };
+    const move = ([x, y]) => `translate(${x}px,${y}px)`;
+    let gear = 0, turn = 0, timer = 0, stopped = false;
+    knob.style.transform = move(spot(0));
+    // The lever follows the slots: out of the old gear, across neutral, into the new one.
+    // A new pick part-way through carries on from wherever the lever is.
+    function moveKnob(n) {
+      const to = spot(n), at = new DOMMatrixReadOnly(getComputedStyle(knob).transform);
+      knob.getAnimations().forEach(a => a.cancel());
+      knob.style.transform = move(to);
+      if (!calm.matches && knob.offsetParent) {
+        knob.animate([[at.m41, at.m42], [at.m41, 48], [to[0], 48], to].map(p => ({ transform: move(p) })), { duration: 380, easing: "ease-in-out" });
+      }
+      knob.textContent = n || "N";
+    }
+    // Two stacked pictures fade between gears; only the latest pick counts.
+    async function showPic(n) {
+      const t = ++turn, pics = [...document.querySelectorAll(".hero-pics img")];
+      const now = pics.find(i => i.classList.contains("on")), next = pics.find(i => i !== now);
+      const ready = new Image(); ready.src = src(n);
+      try { await ready.decode(); } catch (e) { return; }
+      if (t !== turn || !heroBox.classList.contains("has-gate")) return;
+      next.src = src(n); next.hidden = false;
+      try { await next.decode(); } catch (e) { /* replaced by a newer pick */ }
+      if (t !== turn) return;
+      next.alt = alt(n); next.classList.add("on");
+      now.classList.remove("on"); now.alt = "";
+    }
+    function shiftTo(n, byUser) {
+      gear = n;
+      radios.forEach(r => { r.checked = +r.value === n; });
+      moveKnob(n); showPic(n);
+      const total = plans()[n].cost, add = n ? total - plans()[n - 1].cost : 0;
+      document.getElementById("shiftPart").textContent = steps[n].name;
+      document.getElementById("shiftCost").textContent = n ? `${gbp(total)} fitted so far (this part ${gbp(add)})` : "No parts fitted yet";
+      if (byUser) document.getElementById("shiftSay").textContent = n ? `Gear ${n}: ${steps[n].name}. ${gbp(total)} fitted so far.` : "Neutral: standard car, no parts fitted.";
+    }
+    radios.forEach(r => r.setAttribute("aria-label", +r.value ? `Gear ${r.value}: ${steps[r.value].name}` : "Neutral: standard car"));
+    // A browser can remember the last gear across a reload; always start in neutral, like the picture.
+    radios.forEach(r => { r.checked = r.value === "0"; });
+    if (heroBox.classList.contains("has-gate")) heroImg.alt = alt(0);
+    const stop = () => { stopped = true; clearTimeout(timer); };
+    ["pointerdown", "keydown", "wheel", "hashchange"].forEach(ev => addEventListener(ev, stop, { passive: true, once: true }));
+    document.getElementById("shift").addEventListener("change", e => {
+      if (e.target.name !== "gear") return;
+      stop(); shiftTo(+e.target.value, true);
+    });
+    document.getElementById("shiftOpen").addEventListener("click", () => {
+      stop();
+      const mods = JSON.parse(JSON.stringify(plans()[gear].mods));
+      // A plate we looked up belongs to its car, so it doesn't follow you onto a different one.
+      if (state.plateCar && state.plateCar !== c.id) clearPlate();
+      if (state.car !== c.id || Object.keys(state.mods).length) switchCar(c.id, false); // keeps an undo of your old build
+      if (typeof hideAi3d === "function") hideAi3d();
+      if (gear) {
+        state.mods = mods; commit({}, Object.keys(mods));
+        addAI(`This Golf has: ${steps.slice(1, gear + 1).map(s => s.name).join(", ")}. Change anything you like: just tell me.`);
+      }
+      goTab("build"); window.seeBuild?.(); aimAt(SHIFT_BUILD.angle);
+    });
+    // Once per page load, when every picture is ready, the car shifts up from neutral to sixth (about 4 seconds).
+    // Any click, key or scroll stops it, and it never runs if you've asked for less motion.
+    async function intro() {
+      if (!heroBox.classList.contains("has-gate") || !heroBox.offsetParent) return;
+      const ok = await Promise.all(steps.slice(1).map((s, i) => { const im = new Image(); im.src = src(i + 1); return im.decode().then(() => true, () => false); }));
+      if (ok.includes(false) || calm.matches) return;
+      (function up(n) {
+        if (stopped || document.hidden || n >= steps.length) return;
+        timer = setTimeout(() => { if (stopped || document.hidden) return; shiftTo(n, false); up(n + 1); }, 680);
+      })(1);
+    }
+    if (document.readyState === "complete") intro(); else addEventListener("load", intro, { once: true });
+  })();
+
   // "Try saying..." examples under the hero: open Build and send the phrase through the chat parser,
   // the same way the Price list and Journal Try buttons do.
   document.querySelector("#home .try-box").addEventListener("click", e => {
     const b = e.target.closest("[data-home-try]"); if (!b) return;
     const ph = b.dataset.homeTry;
     if (typeof hideAi3d === "function") hideAi3d();
-    goTab("build"); applyPlan(localPlan(ph), ph);
+    goTab("build"); window.seeBuild?.(); applyPlan(localPlan(ph), ph);
   });
 })();

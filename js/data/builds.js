@@ -34,3 +34,17 @@ const BUILDS = [
     tags: ["Body kit", "Lip spoiler", "Stripes", "Exhaust"] }
 ];
 const HERO_BUILD = "track";
+
+/* The gear gate on the Home page: neutral is the standard car and each gear adds one part ("text" is what you'd
+   type to the advisor, so prices and fitting come from the same place as everything else).
+   Pictures: photos/builds/shift/<car>-0.jpg (standard) to <car>-6.jpg, 3D view captures from one fixed angle in the
+   Studio setting. If they're missing, Home shows the normal hero photo and no gear gate. */
+const SHIFT_BUILD = { car: "golf", angle: 43, steps: [
+  { name: "Standard", text: "" },
+  { name: "19″ bronze wheels", text: "19 inch bronze deep dish wheels" },
+  { name: "Lowered 35mm", text: "lower it 35mm" },
+  { name: "Body kit", text: "body kit" },
+  { name: "GT wing", text: "gt wing" },
+  { name: "Lapiz blue paint", text: "lapiz blue paint" },
+  { name: "White racing stripes", text: "white racing stripes" }
+] };
