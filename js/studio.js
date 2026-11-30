@@ -43,6 +43,7 @@ function renderInfo(){
   const c=car();
   $("carTitle").textContent=c.make+" "+c.model;
   $("carSub").textContent=c.gen+" · "+c.engine+" · "+c.drive+((privateReg(state.mods)||state.plate)?" · "+(privateReg(state.mods)||state.plate):"");
+  $("plateRemove").hidden=!state.plate;
   const s=perf(c,{}), p=perf(c,state.mods);
   // Two cards: the car as it left the factory, and with your build. Changes are marked on the build card.
   const topSpeed=(x,base)=>c.limited?`${c.topSpeed} mph (limited)`:`${Math.round(c.topSpeed*Math.cbrt(x.hp/base.hp)-x.down/30)} mph${x===base?"":" (est.)"}`;
@@ -265,7 +266,17 @@ function plateOnSwitch(id){
 }
 $("plateForm").addEventListener("submit",e=>{e.preventDefault();lookupPlate($("plate").value);});
 $("plateMsg").addEventListener("click",e=>{const b=e.target.closest("[data-plate]");if(b){$("plate").value=b.dataset.plate;lookupPlate(b.dataset.plate);}});
+// Takes the typed reg off the car and out of the browser's saved data (Website #321). Parts and any private plate stay.
+function removePlate(){
+  clearPlate();
+  commit(null,null); // saves, then redraws the heading and the 3D car's plates
+  const said="Your reg has been removed."+(privateReg(state.mods)?" Your private plate is still fitted.":"");
+  $("plateMsg").textContent=said; addAI(said);
+  $("plate").focus(); // the Remove button has just been hidden
+}
+$("plateRemove").addEventListener("click",removePlate);
 function lookupPlate(v){
+  if(!String(v||"").trim()&&state.plate) return removePlate(); // emptied the box
   const raw=String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   const msg=$("plateMsg");
   if(raw.length<2||raw.length>7){msg.textContent="Enter a UK registration, like AB12 CDE.";return;}
@@ -274,5 +285,5 @@ function lookupPlate(v){
   const hit=DEMO_PLATES[raw];
   state.plateCar=hit||null;
   if(hit){switchCar(hit,false);msg.textContent=`Found ${pretty}: ${car().make} ${car().model} (one of the three example plates).`;addAI(`I found ${pretty}. It's a ${car().make} ${car().model} with a ${car().engine}. What do you want to do to it?`);}
-  else {msg.textContent=`We can't look up real plates yet, so pick your car above. ${pretty} will still show on the 3D car.`;renderInfo();save();}
+  else {msg.textContent=`We can't look up real plates yet, so pick your car above. ${pretty} will still show on the 3D car.`;commit(null,null);}
 }
