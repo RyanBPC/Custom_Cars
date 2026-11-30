@@ -24,10 +24,16 @@ function drawDriveCar(){
 // The 3D car loads (and its add-on parts arrive) after the page: redraw the road car when they do, if it's showing.
 let driveRedraw=null;
 const redrawDriveSoon=()=>{clearTimeout(driveRedraw);driveRedraw=setTimeout(()=>{if(!$("drive").hidden)drawDriveCar();},400);};
-["viewer3d-model","viewer3d-addon-loaded"].forEach(ev=>window.addEventListener(ev,redrawDriveSoon));
-window.addEventListener("hashchange",()=>{if(location.hash==="#drive")redrawDriveSoon();});
+// Taking the road car's picture means drawing the 3D car again, so a build changed on another page only marks it
+// as out of date, and it's redrawn when the Test drive opens.
+let driveCarOld=false;
+["viewer3d-model","viewer3d-addon-loaded","viewer3d-shaders"].forEach(ev=>window.addEventListener(ev,redrawDriveSoon));
+window.addEventListener("hashchange",()=>{if(location.hash!=="#drive")return;
+  setTimeout(()=>{if(driveCarOld&&!$("drive").hidden){driveCarOld=false;drawDriveCar();}},0); // after the router has shown the page
+  redrawDriveSoon();});
 function refreshDriveCar(){
-  if(!drawDriveCar()) redrawDriveSoon();
+  if($("drive").hidden) driveCarOld=true;
+  else if(!drawDriveCar()) redrawDriveSoon();
   // Website #271: say which car and setup is on the road, e.g. "Ford Fiesta ST with 3 parts" or "... stock".
   const n=partCount(state.mods), c0=car();
   $("driveWho").textContent=`${c0.make} ${c0.model} `+(dMode==="stock"?"stock":n?`with ${n} part${n===1?"":"s"}`:"(no parts yet)");
@@ -89,7 +95,7 @@ road.addEventListener("pointerdown",thrOn);["pointerup","pointerleave","pointerc
 [thrBtn,road].forEach(el=>el.addEventListener("contextmenu",e=>e.preventDefault()));
 // Track whether the test drive is on screen: keys only work there, and the road isn't redrawn when it's hidden and idle.
 let driveVisible=true, keyThrottle=false;
-new IntersectionObserver(es=>{driveVisible=es[0].isIntersecting;if(driveVisible)drv.dirty=true;},{threshold:.25}).observe($("drive"));
+new IntersectionObserver(es=>{driveVisible=es[0].isIntersecting;if(driveVisible){drv.dirty=true;wakeDrive();}},{threshold:.25}).observe($("drive"));
 // Space / Up arrow act as the throttle only while the test drive is on screen or focused, so they still scroll the rest of the page.
 document.addEventListener("keydown",e=>{if((e.code==="Space"||e.code==="ArrowUp")&&drv.running&&(driveVisible||$("drive").contains(document.activeElement))&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){e.preventDefault();drv.thr=true;keyThrottle=true;thrBtn.classList.add("on");}});
 // If the key was used as the throttle, also block its keyup so no focused button gets "clicked".
@@ -169,8 +175,11 @@ function driveBuildCal(c,mods){
   for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(run(at(mid,muK))>aim)lo=mid;else hi=mid;}
   return driveBuildCache[key]=at((lo+hi)/2,muK);
 }
+// The loop stops while the test drive is off screen with the engine off, and wakes when it's back on screen.
+let driveAwake=true;
+function wakeDrive(){if(!driveAwake){driveAwake=true;drv.last=performance.now();requestAnimationFrame(driveLoop);}}
 function driveLoop(now){
-  if(!driveVisible&&!drv.running){drv.last=now;requestAnimationFrame(driveLoop);return;}
+  if(!driveVisible&&!drv.running){driveAwake=false;return;}
   // Website #151: standing still with the engine off nothing moves, so draw the road once (first frame,
   // after a resize or coming back on screen) and skip the physics and redraws until the engine starts.
   if(!drv.running&&drv.v===0){window.dialTo?.(0);drv.last=now;if(drv.dirty!==false){drv.dirty=false;drawRoad();}requestAnimationFrame(driveLoop);return;}

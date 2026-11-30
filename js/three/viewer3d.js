@@ -171,6 +171,7 @@ function makeContactShadow() {
 function init(el) {
   container = el;
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.debug.checkShaderErrors = DEBUG; // the checks make the page stop and wait for every shader
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // r186 removed PCFSoft; PCF + radius gives the soft edge
   renderer.setPixelRatio(MOVE_RATIO());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -193,6 +194,9 @@ function init(el) {
   sun = new THREE.DirectionalLight(0xffffff, 0); sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 });
+  // The studio has no sun, so redrawing its 4096 px shadow every frame was wasted work: usePlate switches that on with the sun.
+  // It's still drawn once, because anything that can receive shadows isn't drawn at all until the shadow picture exists.
+  sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
   scene.add(sun, sun.target);
   shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.45 }));
   shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = 0.001; shadowCatcher.receiveShadow = true; shadowCatcher.visible = false;
@@ -241,7 +245,50 @@ function requestRender() {
   if (ptRunning) ptStop();
   if (frameQueued) return;
   frameQueued = true;
-  requestAnimationFrame(() => { frameQueued = false; draw(); updateLabel(); });
+  requestAnimationFrame(() => { frameQueued = false; if (!shadersReady()) return; draw(); updateLabel(); });
+}
+/* Shaders (the small graphics programs that draw paint, glass, shadows...) take seconds to prepare the first time,
+   and drawing before they're ready freezes the whole page. So they're prepared in the background: until they're
+   ready the last picture stays up, and then it draws. "Stale" means something changed that may need new ones. */
+let shadersStale = true, shadersWait = null, shadersDone = false;
+const PREPARING = "Preparing the 3D car…";
+/* A light that's switched off still costs time on every pixel of the car, and makes every shader bigger, so each
+   car's lights are only part of the scene while at least one of them is shining. */
+function syncCarLights() {
+  for (const r of [stockCar, buildCar]) {
+    if (shadersStale || !r.lightList) { r.lightList = []; r.group.traverse(o => { if (o.isLight) r.lightList.push(o); }); }
+    const on = r.lightList.some(l => l.intensity > 0);
+    for (const l of r.lightList) if (l.visible !== on) { l.visible = on; shadersStale = true; }
+  }
+}
+function shadersReady() {
+  if (shadersWait) return false;
+  syncCarLights();
+  if (!shadersStale) return true;
+  shadersStale = false;
+  // The number of lights is part of every shader, and only one car is ever drawn at a time. So each car's shaders
+  // are prepared with the other car taken out of the scene for a moment, exactly as they'll be drawn.
+  const todo = new Set(), kids = scene.children, was = [stockCar.group.visible, buildCar.group.visible];
+  stockCar.group.visible = buildCar.group.visible = true;
+  for (const other of [stockCar, buildCar]) {
+    scene.children = kids.filter(k => k !== other.group);
+    for (const m of renderer.compile(scene, camera)) { const p = renderer.properties.get(m).currentProgram; if (p) todo.add(p); }
+  }
+  scene.children = kids; [stockCar.group.visible, buildCar.group.visible] = was;
+  // usedTimes is 0 once a program has been deleted (e.g. the stand-in shape's, when the real car arrives): it would never be ready.
+  const ready = () => { for (const p of todo) if (!p.usedTimes || p.isReady()) todo.delete(p); return !todo.size; };
+  if (ready()) return true; // nothing new to prepare: draw straight away
+  if (!shadersDone && !lastMessage) message(PREPARING);
+  const from = performance.now();
+  shadersWait = new Promise(done => {
+    (function check() { if (ready() || performance.now() - from > 20000) done(); else setTimeout(check, 25); })();
+  }).then(() => {
+    shadersWait = null; shadersDone = true;
+    if (lastMessage === PREPARING) message("");
+    window.dispatchEvent(new Event("viewer3d-shaders")); // the test drive can now take its picture of the car
+    requestRender();
+  });
+  return false;
 }
 // Draws stock on the left of the divider and the build on the right (like the Drawing view's slider).
 const DEBUG = new URLSearchParams(location.search).has("debug");
@@ -880,7 +927,7 @@ function show360(found) {
     scene.add(skybox); addGround(found.e);
     scene.background = null; floor.visible = false;
     renderer.toneMappingExposure = found.e.exposure || 1;
-    requestRender();
+    shadersStale = true; requestRender();
   }
 }
 /* Real ground under the car. The 360° photo's own ground is smeared and out of scale close up (anything that
@@ -929,7 +976,7 @@ function useStudio() {
   scene.environmentRotation.y = scene.backgroundRotation.y = 0;
   scene.environment = studioEnv; scene.background = new THREE.Color(0x1d232b);
   floor.visible = true; renderer.toneMappingExposure = 1;
-  requestRender();
+  shadersStale = true; requestRender();
 }
 
 
@@ -945,7 +992,7 @@ function usePlate(e, id) {
   renderer.setClearColor(0x000000, plate ? 0 : 1);
   scene.background = plate ? null : scene.background;
   floor.visible = !plate && !skybox;
-  shadowCatcher.visible = !!plate;
+  shadowCatcher.visible = !!plate; sun.shadow.autoUpdate = !!plate; shadersStale = true;
   contactShadow.children.forEach(m => { m.material.opacity = plate ? 0.85 : 1; });
   if (plate) {
     renderer.toneMappingExposure = plate.exposure || 1;
@@ -1104,7 +1151,7 @@ function setPhotoQuality(on) {
   ptDirty = true; ptStart();
 }
 // Anything that changes the car itself means the path tracer's copy must be rebuilt.
-function ptCarChanged() { ptDirty = true; ptStop(); }
+function ptCarChanged() { ptDirty = true; shadersStale = true; ptStop(); }
 window.addEventListener("viewer3d-view", () => { if (ptOn) ptStart(); });
 window.addEventListener("viewer3d-addon-loaded", () => { ptCarChanged(); requestRender(); });
 
@@ -1182,6 +1229,7 @@ let viewTimer = null;
 function viewMoved() { clearTimeout(viewTimer); viewTimer = setTimeout(() => window.dispatchEvent(new Event("viewer3d-view")), 350); }
 
 async function capture() {
+  while (!shadersReady()) await shadersWait; // don't freeze the page if new shaders are still being prepared
   const W = 1920, H = 1080, oldSplit = split, oldRatio = renderer.getPixelRatio();
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   camera.aspect = W / H; if (plate) placePlateCamera(); else camera.updateProjectionMatrix();
@@ -1216,6 +1264,7 @@ async function snapshot() {
    width/height, near side only, so the test drive can spin them), or null while no car is loaded. */
 function profile(which) {
   if (!stockCar || !buildCar || stockCar.standIn) return null;
+  if (!shadersReady()) return null; // would freeze the page; "viewer3d-shaders" says when to ask again
   const rig = which === "stock" ? stockCar : buildCar, other = rig === stockCar ? buildCar : stockCar;
   const yaw = rig.group.rotation.y; rig.group.rotation.y = 0;
   rig.group.updateMatrixWorld(true);

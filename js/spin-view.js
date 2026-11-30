@@ -63,6 +63,15 @@ function showSpin() {
     return;
   }
   spinMessage("Loading 3D…");
+  if (PAGES_3D.test(location.hash)) load3d();
+}
+// The 3D car is big (a 7 MB model and 3.5 MB of code), so pages that don't use it don't load it straight away.
+// It loads when you open a page that does, or a moment earlier: as soon as you point at, tap or Tab to something
+// that leads there.
+const PAGES_3D = /^#(build|photo|interior|drive|studio|ai)\b/;
+const LEADS_TO_3D = 'a[href="#build"],a[href="#photo"],a[href="#interior"],a[href="#drive"],#heroStart,#shiftOpen,.build-card,[data-custom],[data-try],[data-home-try],[data-try-phrase]';
+function load3d() {
+  if (window.Viewer3D || !ON_SERVER || !spinActive()) return;
   if (!spinLoading) {
     spinLoading = true;
     const s = document.createElement("script");
@@ -259,3 +268,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !e.default
 
 // If the 3D view was open last time, open it again.
 if (spinActive()) { stage.classList.add("spin"); showSpin(); }
+window.addEventListener("hashchange", () => { if (PAGES_3D.test(location.hash)) load3d(); });
+["pointerover", "pointerdown", "focusin"].forEach(ev => document.addEventListener(ev, e => {
+  if (!spinLoading && e.target.closest && e.target.closest(LEADS_TO_3D)) load3d();
+}, { passive: true }));
