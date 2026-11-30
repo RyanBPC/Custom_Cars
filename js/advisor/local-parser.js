@@ -85,7 +85,7 @@ function cosmeticText(name,t){
 }
 const PARSE_WORDS="bonnet hood spoiler wing ducktail exhaust exhausts wheels wheel rims alloys carbon fibre fiber underglow stripes stripe racing tint tinted windows window lower lowered lowering coilovers suspension brakes brake calipers caliper bodykit widebody splitter diffuser skirts intake turbo remap tune headlights lights smoked wrap paint respray colour color matte satin gloss chrome roof rack snorkel louvres louvers canards visors harness harnesses steering shifter subwoofer speakers interior ambient bucket seats cage mirror mirrors decals graphics flames camo graffiti plate number intercooler scoop vents quad tips bumper sequential indicators eyelids spacers camber terrain tyres tires lift lifted louder faster power stance slammed slam massive spoilers pedestal extension marker flat bottom bottomed machined diamond polished lips lipped split twin bbs profile lettering letters lightly medium shift chameleon iridescent brushed quilted cloth stitching rubber embroidered badge honeycomb mesh grille trim handles centre center hub painted edging dashboard leather alcantara suede upholstery covers two-tone low-profile stretched sidewalls flare flares arch arches overfenders strip sunstrip banner windscreen belt belts".split(" ");
 // Ordinary words and car names are never "corrected" ("back" must not become "rack", "golf" not "gold").
-const PARSE_KEEP=new Set("rock rocks list lists line lines wood wooden walnut dash caps mats cash cars word good spacer space serious series dechrome dechromed lose flower flowers slower slowly shower showers tower towers mower blower follower track back side more make take have some also that this then than them they want with like need just love nice cool look looks rear front real full good best feel keep sound wide deep dark does done give here there when what your into onto over under extra every maybe could would should thing things stuff little really super very much many same lets please thanks cheers mate bring check change turn same seat doors door body tail high tall long short lows boot gear gets wants fits tone toned tones limo quiet quieter light lighter bright pale fine time tint ride springs spring bagged bags badge badges badgeless debadge debadged decat decatted stock standard original factory normal glass privacy downpipe downpipes steps wind winds deflector deflectors sport sports towbar towbars strap straps inch inches brace braces limited slip diff diffs quaife roll anti catch cooler coolers quid grand alloy pedal pedals clutch gauge gauges drift fire bulb bulbs lambo lambos scissor scissors gullwing butterfly suicide hook hooks eye eyes drilled grooved disc discs rotor rotors rake raked darker darkest horn horns whistle whistles flutter".split(" "));
+const PARSE_KEEP=new Set("came rock rocks list lists line lines wood wooden walnut dash caps mats cash cars word good spacer space serious series dechrome dechromed lose flower flowers slower slowly shower showers tower towers mower blower follower track back side more make take have some also that this then than them they want with like need just love nice cool look looks rear front real full good best feel keep sound wide deep dark does done give here there when what your into onto over under extra every maybe could would should thing things stuff little really super very much many same lets please thanks cheers mate bring check change turn same seat doors door body tail high tall long short lows boot gear gets wants fits tone toned tones limo quiet quieter light lighter bright pale fine time tint ride springs spring bagged bags badge badges badgeless debadge debadged decat decatted stock standard original factory normal glass privacy downpipe downpipes steps wind winds deflector deflectors sport sports towbar towbars strap straps inch inches brace braces limited slip diff diffs quaife roll anti catch cooler coolers quid grand alloy pedal pedals clutch gauge gauges drift fire bulb bulbs lambo lambos scissor scissors gullwing butterfly suicide hook hooks eye eyes drilled grooved disc discs rotor rotors rake raked darker darkest horn horns whistle whistles flutter".split(" "));
 function editDistance(a,b){
   const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j;}
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
@@ -127,6 +127,20 @@ const SHORT_PAINT_RE=new RegExp(String.raw`((?:^|[,.;!?]|\b(?:and|with|plus|but|
 function paintNames(t){
   return t.replace(/\b(nardo|daytona|dolphin|moonstone|mineral) gray\b/g,"$1 grey").replace(SHORT_PAINT_RE,(m,pre,n)=>pre+n+" "+SHORT_PAINT[n]);
 }
+/* Going back to the car's own parts (Car #240, #318). A go-back has to end there (or at "and", a comma...). */
+const BACK_END=String.raw`(?=\s*(?:$|[,.;!?&+]|(?:and|with|plus|please|pls|then|also|but|now|again|thanks)\b))`;
+const BACK_NOT=String.raw`(?<!\b(?:don'?t|do not|never|not)\s+(?:want\s+(?:to\s+)?)?|\b(?:what|which|is|are|was|were)\s+(?:(?:is|are|was|were|this|that|these|those|it|the|my)\s+)*)`; // nor a question: "is that the exhaust it came with"
+// "Put the old wheels back", "back to my old exhaust", "the wheels it came with": the same as "standard wheels".
+// Not the spoiler: the car's own may be none at all, so "put my old spoiler back" can mean one that was taken off.
+const OLD_PART=String.raw`(wheels|rims|alloys|exhaust|suspension|brakes|calipers|paint|colou?r)`;
+const OLD_BACK_RE=new RegExp(BACK_NOT+String.raw`\b(?:(?:put|bring|get|want|have)\s+(?:the\s+|my\s+|its\s+)?(?:old|previous|original|standard|stock|factory)\s+${OLD_PART}\s+back(?:\s+on)?|(?:put|bring)\s+back\s+(?:the\s+|my\s+|its\s+)?(?:old|previous|original|standard|stock|factory)\s+${OLD_PART}|(?:(?:go|put it|change|swap|switch)\s+)?back\s+to\s+(?:the\s+|my\s+|its\s+)?(?:old|previous)\s+${OLD_PART}|(?:(?:put|go|fit|want|get|have)\s+)?(?:back\s+(?:to\s+|on\s+)?)?(?:the\s+)?${OLD_PART}\s+(?:that\s+|which\s+)?(?:it|the car|she)\s+came\s+with(?:\s+back(?:\s+on)?)?)`+BACK_END,"g");
+// "Put the original seats back", "back to standard seats", "seats back to standard", or just "standard seats".
+const STOCK_WORD="(?:standard|stock|original|oem|factory|normal)", ANY_SEATS=String.raw`(?:the\s+|my\s+)?(?:(?!(?:rear|back|heated)\b)[a-z]+\s+){0,2}seats?`;
+const SEATS_OUT=String.raw`(?:(?:take|pull|rip)\s+(?:out\s+${ANY_SEATS}|${ANY_SEATS}\s+out)\s+(?:and|then)\s+(?:then\s+)?)?`;
+const STOCK_SEATS=String.raw`(?:the\s+|my\s+|its\s+)?(?:${STOCK_WORD}|old|previous)\s+(?:front\s+)?seats?`;
+const STOCK_SEATS_RE=new RegExp(BACK_NOT+String.raw`\b${SEATS_OUT}(?:(?:put|bring|get|want|have)\s+${STOCK_SEATS}\s+back(?:\s+(?:in|on))?|(?:put|bring)\s+back\s+${STOCK_SEATS}|(?:(?:go|put it|change|swap|switch)\s+)?back\s+to\s+${STOCK_SEATS}|(?:put|set|take|bring|turn|change|switch|swap)\s+(?:the\s+|my\s+)?seats?\s+(?:back\s+)?to\s+(?:the\s+)?${STOCK_WORD}(?:\s+(?:ones|seats))?|seats?\s+back\s+to\s+${STOCK_WORD}|(?:swap|change|replace)\s+${ANY_SEATS}\s+(?:back\s+)?(?:for|with|to)\s+(?:the\s+|my\s+)?(?:${STOCK_WORD}|old|previous)\s+(?:seats?|ones)|(?:(?:put|go|fit|want|get|have)\s+)?(?:back\s+(?:to\s+|in\s+)?)?(?:the\s+)?seats\s+(?:that\s+|which\s+)?(?:it|the car|she)\s+came\s+with(?:\s+back(?:\s+(?:in|on))?)?|(?<=(?:^|[,.;!]|\b(?:and|then|want|have|fit|with|please))\s*(?:the\s+)?)${STOCK_WORD}\s+(?:front\s+)?seats?)`+BACK_END,"g");
+// The extras that replace or re-cover the car's own seats; heated seats, harnesses and seat belts are add-ons and stay.
+const SEAT_PARTS=["Bucket seats","Seat covers"];
 function planParts(text){
   let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
@@ -198,6 +212,10 @@ function planParts(text){
   const SP=String.raw`(ride height|tail lights|\d{2}s|`+Object.keys(STOCK_PART).filter(k=>!k.includes(" ")).join("|")+")";
   const stockNames=[];
   const toStock=w=>{const k=/^\d{2}s$/.test(w)?"wheels":STOCK_PART[w]; if(!stockNames.includes(k)) stockNames.push(k); return " remove the "+k+" , ";};
+  // Old parts and standard seats are read before the reset rule: "back to standard seats" used to clear the whole car (Car #240, #318).
+  t=t.replace(OLD_BACK_RE,(m,...g)=>toStock(g.slice(0,4).find(Boolean)));
+  let seatsStock=false;
+  t=t.replace(STOCK_SEATS_RE,()=>{seatsStock=true; return " ";});
   t=t.replace(new RegExp(String.raw`\b(?:put|set|take|bring|turn|change)\s+(?:the\s+)?`+SP+String.raw`\s+back\s+to\s+(?:stock|standard|original|factory|normal)\b`,"g"),(m,w)=>toStock(w));
   t=t.replace(new RegExp(String.raw`\b(?:back to (?:the )?)?(?:stock|standard|original|oem|factory|normal)\s+(?:size\s+)?`+SP+String.raw`\b`,"g"),(m,w)=>toStock(w));
   if(RESET_RE.test(t)){reset=true;t=t.replace(RESET_RE," ");}
@@ -558,6 +576,7 @@ function planParts(text){
   if(refurb) items=[...items.filter(i=>i.name!==refurb.name),refurb];
   // "Standard brakes" / "put the original calipers back" also takes the paint off (Car #317).
   if(stockNames.includes("brakes")&&!caliperPaintAsked) items=items.filter(i=>i.name!=="Caliper paint");
+  if(seatsStock) items=items.filter(i=>!SEAT_PARTS.includes(i.name));
   if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
   if(tipOff) items=items.filter(i=>i.name!=="Exhaust tip finish");
   const removedCustom=items.length<had.length;
@@ -576,6 +595,11 @@ function planParts(text){
   const caliperNote=!calipersOff||caliperPaintAsked||reset?"":brakesWereOn?"The calipers are part of the big brake kit, so the whole kit is off and the standard brakes are back.":paintOff?"The caliper paint is off, so the calipers are back to their standard colour.":"";
   const onlyCalipers=calipersOff&&!caliperPaintAsked&&remove.every(id=>id==="brakes"||id==="custom")&&had.filter(i=>!items.includes(i)).every(i=>i.name==="Caliper paint")&&!/[a-z]/.test(kept.replace(/\b(?:please|pls|can|could|you|i|just|the|and|thanks)\b/g,""));
   if(caliperNote&&!onlyCalipers) notes.push(caliperNote);
+  // Say what happened to the seats (Car #318), on its own when nothing else was asked for.
+  const seatsGone=had.filter(i=>SEAT_PARTS.includes(i.name)&&!items.includes(i));
+  const seatNote=!seatsStock||freshCar||items.some(i=>SEAT_PARTS.includes(i.name))?"":seatsGone.length?"The standard seats are back.":"Your car already has its standard seats.";
+  const onlySeats=seatNote&&!apply.some(a=>a.id!=="custom")&&remove.every(id=>id==="custom")&&items.every(i=>had.includes(i))&&had.length-items.length===seatsGone.length&&!notes.length;
+  if(seatNote&&!onlySeats) notes.push(seatNote);
   let reply;
   // Name only what's new: catalogue parts, plus extra parts that weren't on the car before.
   const names=apply.filter(a=>a.id!=="custom").map(a=>modLabel(a.id,sanitize(a.id,a.params,c)).toLowerCase()).concat(items.filter(i=>!had.includes(i)).map(i=>i.name));
@@ -584,6 +608,7 @@ function planParts(text){
   if(reset&&names.length) reply=[switchMsg,`Back to stock, then fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
   else if(reset) reply=[switchMsg,"Back to stock. Clean slate. What shall we start with?"].filter(Boolean).join(" ");
   else if(names.length) reply=[switchMsg,`Fitted: ${names.join(", ")}.`,...warnings].filter(Boolean).join(" ");
+  else if(onlySeats) reply=seatNote;
   else if(onlyCalipers) reply=caliperNote||"The calipers are already the standard ones, so there's nothing to take off.";
   else if(remove.length&&stockNames.length) reply=`Back to the standard ${stockNames.map(n=>n==="wrap"?"paint":n==="tint"?"windows":n).join(" and ")}. Anything else?`;
   else if(remove.length){
@@ -759,6 +784,7 @@ const COLOUR_ASK=/\bcolou?rs?\b|\brespray\b|\bpaint ?job\b/;
 const COLOUR_ASK_NOT=/\b(?:badges?|emblems?|wheels?|rims?|alloys?|calipers?|callipers?|seats?|stitching|interior|lights?|underglow|glow|tint|windows?|stripes?|roof|mirrors?|bonnet|belts?|grilles?|kidneys?|wrap|matte|satin|gloss|chrome|carbon)\b|custom-[0-9a-f]{6}/;
 function colourAskReply(low){
   if(!COLOUR_ASK.test(low)||COLOUR_ASK_NOT.test(low)||PRICE_Q.test(low)) return null;
+  if(low.search(OLD_BACK_RE)>=0) return null; // "put the old colour back" takes the wrap off (Car #240)
   if(COLOURS.some(c=>new RegExp("\\b"+c[0]+"\\b").test(low))) return null;
   const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wrap;
   const now=w&&w.colour?`It's ${(w.finish?w.finish+" ":"")+colourName(w.colour).toLowerCase()} now (${w.paint?"a respray":"a wrap"}).`:`It's in the factory ${car.colourName||colourName(car.colour)} now.`;
