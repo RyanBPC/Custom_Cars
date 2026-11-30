@@ -165,6 +165,7 @@ function applyPlan(plan,text){
   (Array.isArray(plan.remove)?plan.remove:[]).forEach(id=>{delete state.mods[id];});
   const applied=[];
   (Array.isArray(plan.apply)?plan.apply:[]).forEach(a=>{if(a&&MODS[a.id]){state.mods[a.id]=sanitize(a.id,a.params,car());applied.push(a.id);}});
+  if(!carChanged) dropChromeWithWheels(prev); // e.g. "Back to factory wheels" or "remove the wheels"
   state.mods=sanitizeAll(state.mods,car());
   const changed=[...new Set([...Object.keys(prev),...Object.keys(state.mods)])].filter(k=>JSON.stringify(prev[k])!==JSON.stringify(state.mods[k]));
   if(carChanged){save();renderStage(null,null);renderInfo();refreshDriveCar();setTimeout(()=>{const p2={};commit(p2,Object.keys(state.mods));},350);}
