@@ -17,13 +17,15 @@ function toColour(v,fallback){
   if(validHex(v)) return (v[0]==="#"?v:"#"+v).toLowerCase();
   const s=String(v||"").toLowerCase(); const f=COLOURS.find(c=>s.includes(c[0])); return f?f[1]:fallback;
 }
+// True only for a list's own names, not ones every object has built in, like "constructor" (Website #344).
+const ownKey=(o,k)=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k);
 function sanitize(id,p,c){
   p=p||{};
   switch(id){
     case "tune": {const st=parseInt(p.stage,10),o={stage:[1,2,3].includes(st)?st:1};if(p.pops===true)o.pops=true;return o;}
-    case "wheels": return {size:nearest([17,18,19,20,21],parseInt(p.size,10)||c.wheel+1),style:WHEEL_STYLES.includes(p.style)?p.style:"multi-spoke",finish:RIM_FINISH[p.finish]?p.finish:"gunmetal",...(p.lip===true?{lip:true}:{})};
+    case "wheels": return {size:nearest([17,18,19,20,21],parseInt(p.size,10)||c.wheel+1),style:WHEEL_STYLES.includes(p.style)?p.style:"multi-spoke",finish:ownKey(RIM_FINISH,p.finish)?p.finish:"gunmetal",...(p.lip===true?{lip:true}:{})};
     case "drop": {const d={mm:Math.max(15,Math.min(50,Math.round((parseInt(p.mm,10)||30)/5)*5))}; if(p.air===true) d.air=true; else if(p.springs===true) d.springs=true; return d;}
-    case "brakes": return {caliper:CALIPER[p.caliper]?p.caliper:"red"};
+    case "brakes": return {caliper:ownKey(CALIPER,p.caliper)?p.caliper:"red"};
     case "spoiler": return {type:["lip","ducktail","gt-wing","roof-ext","pedestal"].includes(p.type)?p.type:"ducktail"};
     case "wrap": {const w={colour:toColour(p.colour,"#16181c"),finish:["gloss","satin","matte","chrome","metallic","pearl","chameleon","brushed","carbon"].includes(p.finish)?p.finish:"gloss"}; if(p.paint===true&&!["chrome","chameleon","brushed","carbon"].includes(w.finish)) w.paint=true; return w;}
     case "stripes": return {colour:toColour(p.colour,"#ecebe6")};
@@ -33,7 +35,7 @@ function sanitize(id,p,c){
     default: return {};
   }
 }
-function sanitizeAll(m,c){const o={};for(const k in m) if(MODS[k]) o[k]=sanitize(k,m[k],c);return o;}
+function sanitizeAll(m,c){const o={};for(const k in m) if(ownKey(MODS,k)) o[k]=sanitize(k,m[k],c);return o;}
 
 /* ---------- build links ---------- */
 // A copy of the parts with no number plate regs in it (Website #312); the car's own parts are left as they are.
