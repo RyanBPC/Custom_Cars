@@ -67,7 +67,21 @@ addEventListener("hashchange", stepForHash);
 const PHOTO_KEY = "customcars.myphoto", RESULT_KEY = "customcars.myresults";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let photoNote = ""; // a saving problem with the photo. Kept here so it stays up when the build changes.
 let myPhoto = load(PHOTO_KEY, null); // { car, url, id } or null. Photos added before ids were saved have no id.
+// Deletes the saved photo. False if the browser couldn't, so it may come back next time.
+function forgetPhoto() {
+  try { localStorage.removeItem(PHOTO_KEY); return localStorage.getItem(PHOTO_KEY) === null; } catch (e) { return false; }
+}
+// Saves the new photo in place of the old one. A failed save leaves the old photo behind, so delete that
+// (you chose to replace it) and try again with the space it frees. AI pictures are never deleted for this.
+function savePhoto() {
+  if (store(PHOTO_KEY, myPhoto)) return "";
+  const gone = forgetPhoto();
+  if (store(PHOTO_KEY, myPhoto)) return "";
+  return "Your photo is added for now, but this browser couldn't save it for next time."
+    + (gone ? "" : " It couldn't delete the saved photo either, so a photo you added before may still be saved and come back.");
+}
 // A photo's id comes from the picture itself, so adding the same photo again finds its AI pictures again.
 function photoId(url) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -103,13 +117,17 @@ function renderMyPhoto() {
   el("myPhotoAdd").textContent = has ? "Change photo" : "Add photo";
   el("myPhoto").classList.toggle("has", has);
   const c = car();
-  el("flowCarNote").textContent = has && myPhoto.car !== c.id
-    ? `Your photo was added for another car. Pick it again, or add a photo of your ${c.make} ${c.model}.`
-    : "More makes and models are on the way.";
+  const otherCar = has && myPhoto.car !== c.id
+    ? `Your photo was added for another car. Pick it again, or add a photo of your ${c.make} ${c.model}.` : "";
+  el("flowCarNote").textContent = [photoNote, otherCar].filter(Boolean).join(" ") || "More makes and models are on the way.";
   renderMyRender();
 }
 el("myPhotoAdd").addEventListener("click", () => el("myPhotoFile").click());
-el("myPhotoRemove").addEventListener("click", () => { myPhoto = null; try { localStorage.removeItem(PHOTO_KEY); } catch (e) {} renderMyPhoto(); el("myPhotoAdd").focus(); });
+el("myPhotoRemove").addEventListener("click", () => {
+  myPhoto = null;
+  photoNote = forgetPhoto() ? "" : "This browser couldn't delete the saved photo, so it may come back next time.";
+  renderMyPhoto(); el("myPhotoAdd").focus();
+});
 el("myPhotoSaved").addEventListener("click", e => {
   if (!e.target.closest("[data-forget]")) return;
   const gone = forgetResults(otherResults());
@@ -122,7 +140,7 @@ el("myPhotoFile").addEventListener("change", async e => {
   try {
     const url = await shrink(f);
     myPhoto = { car: state.car, url, id: photoId(url) };
-    if (!store(PHOTO_KEY, myPhoto)) el("flowCarNote").textContent = "Added for now, but this browser couldn't save it for next time.";
+    photoNote = savePhoto();
   } catch (err) { el("flowCarNote").textContent = err.message; return; }
   renderMyPhoto();
 });
