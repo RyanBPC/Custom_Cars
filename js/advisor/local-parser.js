@@ -979,7 +979,9 @@ function planParts(text){
   const tw=tw0.split(/,|;|\band\b|\bplus\b|\bwith\b/).filter(cl=>!PART_CLAUSE_RE.test(cl)||/\b(?:car|whole|body|respray|full wrap)\b/.test(cl)).join(" , ");
   // "chrome delete" is the trim part, and "chrome turbofan wheels" is the wheels' finish; neither is a chrome wrap.
   const twc=tw.replace(/\bchrome delete\b/g," ").replace(new RegExp(CHROME_WHEELS_RE.source,"g")," ");
-  const finish=/colou?r[- ]?shift|chameleon|iridescent|flip ?flop/.test(twc)?"chameleon":/brushed/.test(twc)?"brushed":/carbon[- ](?:look|fibre|fiber)? ?wrap|wrap(?:ped)? (?:it )?in carbon/.test(twc)?"carbon":/matte|matt\b/.test(twc)?"matte":/satin/.test(twc)?"satin":/chrome/.test(twc)?"chrome":/\bpearl(?:escent)?\b/.test(tw)?"pearl":/metallic|metal flake/.test(tw)?"metallic":"gloss";
+  // A colour can sit between "carbon-look" and "wrap" ("carbon-look red wrap", as Options asks): tinted carbon (Car #347).
+  const tintedCarbon=new RegExp(String.raw`\bcarbon[- ](?:look|fibre|fiber)\s+(?:`+colNames+String.raw`)\s+wrap`).test(twc);
+  const finish=/colou?r[- ]?shift|chameleon|iridescent|flip ?flop/.test(twc)?"chameleon":/brushed/.test(twc)?"brushed":/carbon[- ](?:look|fibre|fiber)? ?wrap|wrap(?:ped)? (?:it )?in carbon/.test(twc)||tintedCarbon?"carbon":/matte|matt\b/.test(twc)?"matte":/satin/.test(twc)?"satin":/chrome/.test(twc)?"chrome":/\bpearl(?:escent)?\b/.test(tw)?"pearl":/metallic|metal flake/.test(tw)?"metallic":"gloss";
   let wrapCol=colourNear(tw,/wrap|paint|respray|colou?r/);
   if(!wrapCol&&/matte|satin|chrome|gloss|metallic|pearl|shift|chameleon|brushed/.test(twc)) wrapCol=colourNear(twc,/matte|matt\b|satin|chrome|gloss|metallic|pearl(?:escent)?\b|colou?r[- ]?shift|chameleon|brushed(?: metal)?/);
   if(!wrapCol&&finish==="chameleon"&&/wrap/.test(twc)) wrapCol="#5b2d86";
