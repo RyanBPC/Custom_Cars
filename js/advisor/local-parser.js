@@ -309,6 +309,12 @@ function dontPlan(text){
   if(/^Just say it simply/.test(next.reply)) return answer(left);
   return {...next,reply:parts.length?next.reply+" "+left.replace(/^OK, /,""):next.reply};
 }
+/* A bit more or less of what's already fitted (Car #332): "another 10mm", "go lower", "bigger wheels". */
+const MORE_MM_RE=/\b(?:another|an? (?:extra|further|additional)|extra|a further|further|additional)\s+(\d{1,2})\s*mm\b(?!\s*(?:wheel\s+)?spacers?)|\b(\d{1,2})\s*mm\s+(?:more|further|extra)\b(?!\s*(?:wheel\s+)?spacers?)/;
+const MORE_INCH_RE=/\b(?:another|an? (?:extra|further)|a further)\s+(?:(half) an? |(one|1)\s+)?inch\b(?!\s+(?:bigger|smaller|wheels?|rims?|alloys?))/;
+const MORE_LOW_RE=/\b(?:go|(?:make|get|bring|want|have) (?:it|the car|my car|her)|sit)\s+(?:(?:even|a bit|a little|a touch|slightly|still|much)\s+)*lower\b|\b(?:even|still|a bit|a little|a touch|slightly)\s+lower\b|\b(?:lower|drop|slam)\s+(?:it |the car |her )?(?:(?:even|a bit|a little|a touch|some|slightly|down)\s+)*(?:more|further|again)\b(?=\s*(?:$|[,.!?;]|and\b|then\b|please\b|but\b|with\b))/;
+const SIZE_GAP=String.raw`(?:(?!(?:and|with|but|then|plus|or|add|spoiler|wing|brakes?|exhaust|turbo|calipers?|kit|arches|splitter|diffuser|intake)\b)[a-z-]+\s+){0,2}`;
+const WHEEL_STEP_RE=new RegExp(String.raw`\b(bigger|larger|smaller)\s+${SIZE_GAP}(?:wheels?|rims?|alloys?)\b(?!\s+(?:arch|spacers?|nuts?))|(?<!steering )\b(?:wheels?|rims?|alloys?)\s+${SIZE_GAP}(bigger|larger|smaller)\b(?!\s+(?:spoiler|wing|brakes?|exhaust|turbo|calipers?|kit|arches|splitter|diffuser|intake)\b)`);
 function planParts(text){
   const keeping=keepPlan(text); if(keeping) return keeping;
   const dont=dontPlan(text); if(dont) return dont;
@@ -634,6 +640,8 @@ function planParts(text){
   if(PUNCTURE_RE.test(t)){t=t.replace(PUNCTURE_RE," ");notes.push(`The ${c.model} already comes with a tyre repair kit (a bottle of sealant and a small pump, in the boot floor), so there's nothing to add. If you'd rather carry a real spare, say "add a spare wheel" (a space saver, about £150).`);}
   const DRIFT_RE=/\bdrift(?:ing)?\s+(?:build|car|spec|setup|set up|missile|look)\b|\bmake it drift\b|\bfor drifting\b/g;
   if(DRIFT_RE.test(t)){t=t.replace(DRIFT_RE," coilovers lower it 30mm limited slip diff bucket seats ");notes.push(c.drive==="RWD"?`Drift build: coilovers, a limited slip diff and bucket seats. The ${c.model} is rear-wheel drive, so it's a proper drift base. Only drift on a track or at a drift day, never on the road.`:`Drift build: coilovers, a limited slip diff and bucket seats. The ${c.model} is ${c.drive==="AWD"?"all-wheel":"front-wheel"} drive, though, and real drift cars are rear-wheel drive, like the BMW 440i. Only drift on a track or at a drift day, never on the road.`);}
+  // What's on the car now, unless this message clears it or switches car: "another 10mm" and "bigger wheels" work from it (Car #332).
+  const nowOn=reset||(switchCar&&switchCar!==state.car)?{}:state.mods||{}; let atLimit=false;
   const track=/\b(track|full build|go wild|everything|race car|time attack|the (?:full )?works|go all out|all[- ]out)\b/.test(t);
   if(track){add("drop",{mm:35});add("brakes",{caliper:"red"});add("bodykit",{});add("spoiler",{type:"gt-wing"});add("wheels",{size:Math.min(21,c.wheel+1),style:"monoblock",finish:"gunmetal"});add("tune",{stage:2});add("exhaust",{});}
   // "Polished lips" alone: put a polished lip on the wheels already fitted, or on the default ones (Car #245).
@@ -653,10 +661,34 @@ function planParts(text){
     if(/\bpolished\s+(?:[a-z0-9"”-]+\s+){0,2}(?:wheels?|rims?|alloys?)\b/.test(t)&&!/polished lips?\b/.test(t)&&!fc){finish="machined";notes.push("Polished alloys are shown with the bright machined (diamond-cut) finish, the closest look in the studio. Say \"chrome wheels\" for a mirror finish.");}
     else if(/machined|diamond[- ]?cut/.test(t)) finish="machined"; else if(/chrome\s+(?:[a-z0-9"”-]+\s+){0,3}(?:wheels?|rims?|alloys?)/.test(t)) finish="chrome"; else if(finish==="black"&&/matte?\s+black\s+(?:[a-z0-9"”-]+\s+){0,3}(?:wheels?|rims?|alloys?)/.test(t)) finish="matte-black";
     const lip=/polished lip|lipped|step(?:ped)? lip|with a lip|two[- ]?tone (?:wheels|rims)/.test(t);
-    add("wheels",{size:sz?+sz[1]:plainSize,style,finish,...(lip?{lip:true}:{})});
+    const step=!sz&&!track&&nowOn.wheels&&!/huge|massive|giant|biggest/.test(t)&&t.match(WHEEL_STEP_RE);
+    if(step){
+      // Already on aftermarket wheels: go up or down from their size, and keep whatever wasn't named.
+      const w=nowOn.wheels, down=(step[1]||step[2])==="smaller", by=/\b(?:much|way|loads|a lot) (?:bigger|larger|smaller)\b/.test(t)?2:1;
+      const size=Math.max(17,Math.min(21,w.size+(down?-by:by))), named={};
+      if(/\bbbs\b|spoke|mesh|cross|forged|mono|dish|turbo ?fan/.test(t)) named.style=style;
+      if(fc||finish!=="gunmetal") named.finish=finish;
+      if(lip) named.lip=true;
+      if(size===w.size){atLimit=true; notes.push(`Your wheels are already ${size}″, the ${down?"smallest":"biggest"} size here, so I've kept that size.`);}
+      if(size!==w.size||Object.keys(named).length) add("wheels",{...w,...named,size});
+    }
+    else add("wheels",{size:sz?+sz[1]:plainSize,style,finish,...(lip?{lip:true}:{})});
   }
   // Word edges, so "flowers", "slower" or "teardrop" don't lower the car.
   if((air||springs||/\blower(s|ed|ing)?\b|\bdrop(s|ped)?\b|coilover|stance|\bslam|suspension|\blow\b(?![- ]?pro)|closer to the ground|sits? low|ground clearance/.test(t))&&!/lift|raise|higher/.test(t)&&!remove.includes("drop")){
+    // Already lowered, and asked for a bit more: work from the drop that's fitted, and keep the same kind (springs, coilovers or air).
+    const d=nowOn.drop, sameKind=d&&(!air||d.air)&&(!springs||d.springs)&&(!/coilover/.test(t)||(!d.air&&!d.springs));
+    const moreMm=t.match(MORE_MM_RE), moreInch=!moreMm&&t.match(MORE_INCH_RE), moreLow=!/\bslam|(?:really|super|as) low\b/.test(t)&&!/\d\s*(?:mm|inch|")/.test(t.replace(/\b\d+\s*mm\s+(?:wheel\s+)?spacers?/g,""))&&MORE_LOW_RE.test(t);
+    if(sameKind&&!track&&(moreMm||moreInch||moreLow)){
+      const by=moreMm?+(moreMm[1]||moreMm[2]):moreInch?(moreInch[1]?15:25):/a bit|slightly|a little|a touch/.test(t)?5:10;
+      const top=Math.max(d.mm,d.springs?40:50), want=d.mm+by, mm=Math.min(top,Math.round(want/5)*5);
+      if(want>top){atLimit=true;
+        const low=d.mm===top?`It's already ${top}mm lower`:`I've set ${top}mm`;
+        notes.push(d.air?"It's already on air suspension, shown aired out at its lowest, so it can't go lower here.":d.springs?`${low}, about the most lowering springs can do. For lower, say "coilovers".`:`${low}, the lowest the studio goes. Any lower usually needs air suspension and arch work, so say "air ride" if you want it on the floor.`);}
+      if(mm!==d.mm) add("drop",{...d,mm});
+      else if(want<=top) notes.push("Drops here go in 5mm steps, so that's too small a change to make.");
+    }
+    else {
     // Prefer a mm number next to a lowering word ("lower it 40mm", "40mm drop"); never one for spacers ("15mm spacers").
     let mm=t.match(/\b(?:lower\w*|drop\w*|slam\w*|coilovers?)\s+(?:it\s+|the car\s+)?(?:by\s+)?(\d{2,3})\s*mm/)||t.match(/\b(\d{2,3})\s*mm\s+(?:lower|drop)/)||t.match(/\b(\d{2,3})\s*mm\b(?!\s*(?:wheel\s+)?spacers?)/);
     // Inches ("lower it 2 inches", "drop it an inch"): 25.4mm each, rounded to the nearest 5mm. Only 1-4 inches right after a lowering word, so "19 inch wheels" is never a drop.
@@ -667,7 +699,7 @@ function planParts(text){
     if(mm&&!air){const want=+mm[1],lo=springs?20:15,hi=springs?40:50;
       if(want>hi) notes.push(springs?`Lowering springs go down about ${hi}mm at most, so I've set ${hi}mm. For lower, say "coilovers".`:`${hi}mm is the lowest the studio goes. Any lower usually needs air suspension and arch work, so say "air ride" if you want it on the floor.`);
       else if(want<lo) notes.push(`${lo}mm is the smallest drop here, so I've set ${lo}mm.`);}
-    add("drop",air?{mm:50,air:true}:springs?{mm:mm?Math.min(40,Math.max(20,+mm[1])):30,springs:true}:{mm:mm?+mm[1]:/slam|really low|super low|as low/.test(t)?50:/a bit|slightly|little/.test(t)?20:30});}
+    add("drop",air?{mm:50,air:true}:springs?{mm:mm?Math.min(40,Math.max(20,+mm[1])):30,springs:true}:{mm:mm?+mm[1]:/slam|really low|super low|as low/.test(t)?50:/a bit|slightly|little/.test(t)?20:30});}}
   const ts=t.replace(/wing ?(vents?|mirrors?)/g,"").replace(/\bfront lip (?:spoiler|splitter)s?\b/g," front splitter "); // "wing vents" and "wing mirrors" aren't spoilers; a "front lip spoiler" is the splitter in the aero kit (Car #231)
   if(/spoiler|\bwing\b|duck ?tail|\bboot lip\b/.test(ts)&&!remove.includes("spoiler")) add("spoiler",{type:/pedestal|boot wing|mid(?:-| )?(?:height )?wing/.test(ts)?"pedestal":/roof (?:spoiler )?ext|spoiler extension|roof spoiler|maxton/.test(ts)?"roof-ext":/duck/.test(ts)?"ducktail":/\blip\b|small|subtle/.test(ts)?"lip":/gt|big|huge|massive|giant|large|track|swan|tall|\bwing\b/.test(ts)?"gt-wing":"ducktail"});
   if(/\bbody ?kit|\blip ?kit|(?<!side ?)skirt|aero|more aggressive|sportier look|sporty look|look sporty|look sportier|make it sportier|racier/.test(t)&&!remove.includes("bodykit")) add("bodykit",{});
@@ -824,7 +856,7 @@ function planParts(text){
   else if(adviceAsked(t)) reply=starterIdeas(t,c);
   else reply="Just say it simply, like \"big spoiler\", \"make it blue\", \"bigger wheels\", \"lower it\", \"louder\", \"more power\", \"dark windows\", \"underglow\" or \"carbon bonnet\". If it's something unusual, say \"add\" and what you want, e.g. \"add flames on the doors\".";
   if(notes.length) reply=(reply.startsWith("Just say it simply")?"":reply+" ")+notes.join(" ");
-  return {reply,switchCar,reset,apply,remove,notes:{}};
+  return {reply,switchCar,reset,apply,remove,notes:{},...(atLimit?{atLimit}:{})};
 }
 
 /* Price questions ("how much is a remap", "what do coilovers cost", "how much is my build") get a price, nothing is fitted.
@@ -1109,6 +1141,8 @@ function localPlan(text){
     const q=sanitize(a.id,a.params,c);
     return [{say:cap(modLabel(a.id,q)),price:modPrice(a.id,q,c),on:sameCar&&JSON.stringify(state.mods[a.id])===JSON.stringify(q)}];
   });
+  // "How much are bigger wheels" on the biggest size: say so, rather than giving the whole build's price (Car #332).
+  if(p.atLimit&&!priced.length&&!/\b(?:build|total)\b/.test(low)) return {reply:p.reply,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   // "How much is a wrap / respray" with no colour named: give the usual price.
   if(!priced.length&&/\b(?:wrap|re-?spray|paint(?:job| job)?)\b/.test(part)){const paint=!/\bwrap/.test(part); priced.push({say:paint?"A full respray":"A full wrap",price:modPrice("wrap",{paint,finish:"gloss"},c),on:false,generic:true});}
   const totalAsked=/\b(?:build|total|altogether|in total|so far|all (?:this|that|of (?:it|that|this))|whole thing|lot|everything)\b/.test(low);
