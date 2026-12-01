@@ -1114,6 +1114,56 @@ function buildReply(){
   const shown=names.slice(0,6).join("; ")+(names.length>6?` and ${names.length-6} more`:"");
   return {reply:`On your ${cur.model}: ${shown}. The car is about ${money(cur.price)} ${cur.used?"used":"new"}, plus ${money(bc)} for ${n} part${n>1?"s":""} with fitting, so about ${money(cur.price+bc)} in total. The Price list page shows what each part costs.`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
 }
+/* "How do I reset it?", "should I remove the wheels?", "can I go back to standard later?" (Car #328): asking about a removal or
+   reset changes nothing and says how to do it. "Can you remove it" and "can I remove it" (no "later") are still requests. */
+const ASK_OFF_LEAD=new RegExp(String.raw`^(?:(?:hi|hey|hello|ok|okay|so|and|but|also|then|please|um|oh|just wondering|quick question|do you know|any idea)\s+)*(?:(?:how (?:do|can|could|would|should) (?:i|we|you)|how to|(?:what|when) should (?:i|we) do to|should (?:i|we)|(?:what happens|what would happen|what will happen|what'll happen|what) if (?:i|we|you)|(?:is|would|will) it (?:be )?(?:(?:very|really|quite|too|that) )?(?:easy|hard|difficult|simple|tricky)(?: for (?:me|us))? to|how (?:easy|hard|difficult|simple) (?:is|would|will) it (?:be )?to)|((?:can|could) (?:(?:i|we|you)(?: always| still)?|it(?: always| still)? be)))\s+(?:(?:just|ever|easily|actually|then|quickly|safely)\s+)*`);
+const ASK_OFF_LATER=/\s+(?:later(?: on)?|afterwards?|in (?:the )?future|at some point|another time|some day|one day)$/;
+// Only these start a new request beside the question; anything else there ("I love the wheels") is talk, so it's left alone.
+const ASK_OFF_REQ=/^(?:(?:and|then|also|but|please|just|now|can you|could you|i want to|i'd like to)\s+)*(?:add|fit|put|make|give|install|paint|wrap|tint|lower|drop|slam|remap|remove|take|get rid of|reset|don'?t)\s+\S|^(?:(?:ok|then|just|please)\s+)*reset$/;
+function askOffPlan(text){
+  const t=paintNames(fixTypos(wheelBrands(String(text).toLowerCase().replace(/[’]/g,"'")))).replace(/\s+/g," ").trim();
+  const mods=state.mods||{}, had=(mods.custom&&mods.custom.items)||[], rest=[];
+  const std=new RegExp(String.raw`^(?:put|take|set|bring|turn|change|get|switch) ((?:the |my |its )?[a-z][a-z -]*?) ${KEEP_STD}(?![a-z-])`);
+  let hit=false, whole=false, part="";
+  for(const raw of t.split(/[.;!?]+|,/)){
+    const s=raw.trim(); if(!s) continue;
+    const m=s.match(ASK_OFF_LEAD);
+    let q=m?s.slice(m[0].length).replace(/\s+(?:please|pls|thanks|mate|then)$/,""):"";
+    if(m&&m[1]){if(!ASK_OFF_LATER.test(q)||/\b(?:and|but|then)\b/.test(q)) q=""; else if(/ be$/.test(m[1])) q=q.replace(/^(?:put|set|changed|taken|turned|brought) back/,"go back").replace(/^removed$/,"remove it").replace(/^reset$/,"reset it");}
+    q=q.replace(ASK_OFF_LATER,"").replace(/^get (?=(?:it|this|everything|the (?:car|build)|my car) back to )/,"put ");
+    if(!q){rest.push(s);continue;}
+    const d="don't "+q, sp=q.match(std), off=d.search(DONT_OFF_RE)===0&&d.match(DONT_OFF_RE);
+    if(d.search(DONT_RESET_RE)===0){hit=whole=true;continue;}
+    let p=sp?sp[1]:off?(off[1]||off[2]):"";
+    p=p.replace(/\s+(?:and|but|or|then|to|if|when|from|without|again|myself|yet|off|first|now)\b.*$/,"").replace(/^(?:(?:the|my|its|those|these|that|a|an|any|one)\s+)+/,"").trim();
+    if(!p){rest.push(s);continue;}
+    if(!/^(?:it|this)$/.test(p)&&new RegExp(`^(?:${DONT_CAR}|${KEEP_ALL}|all|them all)$`).test(p)){hit=whole=true;continue;}
+    // Only parts the site knows: "how do I get rid of body roll" and "how do I remove the speed limiter" are read as before.
+    const noun=p.split(" ").pop();
+    if(/^(?:it|them|this|that|parts?|mods?|something|anything)$/.test(p)||Object.values(KEEP_MODS).some(x=>new RegExp(`^(?:${x})$`).test(p)||new RegExp(`^(?:${x})$`).test(noun))
+      ||areaOf(p)||EXTRA_PARTS.some(e=>e.re.test(p))||had.some(i=>(" "+i.name.toLowerCase()+" ").includes(" "+p+" "))){hit=true; if(!part) part=p; continue;}
+    rest.push(s);
+  }
+  if(!hit) return null;
+  let how;
+  if(whole) how='To take every part off, say "back to standard" or press Reset to stock.';
+  else{
+    // Only suggest words that would really take a fitted part off, and nothing else.
+    let ok=false;
+    if(!/^(?:it|them|this|that|parts?|mods?|something|anything)$/.test(part)){
+      const x=planParts("remove the "+part), c=x.apply.find(a=>a.id==="custom");
+      ok=!x.reset&&!x.switchCar&&x.apply.every(a=>a.id==="custom")&&(x.remove.some(id=>mods[id])||!!c&&(c.params.items||[]).length<had.length);
+    }
+    how=ok?`To take the ${part} off, say "remove the ${part}" or press the × beside that part in the Build sheet.`:"To take a part off, press the × next to it in the Build sheet.";
+  }
+  how="I haven't taken anything off. "+how;
+  const ask=rest.filter(s=>ASK_OFF_REQ.test(s)).join(" , ");
+  if(!ask) return {reply:how,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+  const next=planParts(ask);
+  if(/^Just say it simply/.test(next.reply)) return {reply:how,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+  // The rest did ask for something to come off, so "I haven't taken anything off" would be wrong.
+  return {...next,reply:next.reply+" "+(next.reset||next.remove.length?how.replace("I haven't taken anything off. ",""):how)};
+}
 function localPlan(text){
   // Your own colour: "#ff8800" is read as the colour name "custom-ff8800" (see registerCustomColours).
   text=String(text).replace(/#([0-9a-f]{6})\b/gi,(m,h)=>"custom-"+h.toLowerCase()); registerCustomColours(text);
@@ -1129,6 +1179,7 @@ function localPlan(text){
   {const c=colourAskReply(low); if(c) return c;}
   {const h=handlingReply(text,low); if(h) return h;}
   if(!PRICE_Q.test(low)){const pr=practicalReply(low); if(pr) return pr;}
+  if(!PRICE_Q.test(low)&&!LEGAL_Q.test(low)){const o=askOffPlan(text); if(o) return o;}
   if(!PRICE_Q.test(low)&&!adviceAsked(low)){const q=questionReply(low); if(q) return q;}
   if(!PRICE_Q.test(low)||adviceAsked(low)) return planParts(text);
   const money=v=>"£"+Math.round(v).toLocaleString("en-GB");
