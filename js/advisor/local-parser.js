@@ -256,8 +256,15 @@ const DONT_OFF_RE=new RegExp(DONT+String.raw`(?:(?:remove|removing|take off|taki
 // Where the part being left on ends: at a new request, or at a reason ("because I like them"), which is dropped.
 const DONT_ASK=String.raw`(?:(?:just|then|also|please|instead|can you|could you|i want to|i want|i'd like)\s+)*(?:add|fit|put|make|give|install|change|swap|replace|remove|take|get|paint (?:it|the|my)|wrap (?:it|the|my)|tint (?:it|the|my)|lower|drop it|slam|keep|leave|reset|start (?:again|over)|lose|ditch|don'?t|do not|never|i want|i'd like)\b`;
 const DONT_WHY=String.raw`(?:because|cos|cause|as|since|until|till|unless|yet|if|when)`;
+// "No need to remove it", "you needn't reset it", "without taking the wheels off" and "avoid removing it" are read as "don't ..." (Car #331).
+const DONT_DO={removing:"remove",taking:"take",getting:"get",ditching:"ditch",losing:"lose",binning:"bin",scrapping:"scrap",clearing:"clear",deleting:"delete",stripping:"strip",undoing:"undo",wiping:"wipe",resetting:"reset",starting:"start",going:"go",putting:"put",setting:"set",bringing:"bring",turning:"turn",changing:"change",making:"make"};
+const DONT_ALSO_RE=new RegExp(String.raw`\b(?:(?:there(?:'?s| is)(?: really)? )?no need (?:for (?:you|me|us) )?to|(?:(?:you|we|i) )?(?:needn'?t|need not)|(?:(?:please|try to) )*avoid|without(?: (?:you|me))?(?: (?:having|needing|wanting) to)?) (${Object.entries(DONT_DO).flat().join("|")})\b`,"g");
 function dontPlan(text){
   let t=paintNames(fixTypos(wheelBrands(String(text).toLowerCase().replace(/[’]/g,"'")))).replace(/\s+/g," ").trim();
+  // Only when a removal or reset follows: "without making it lower" and "without losing comfort" are left as they are.
+  t=t.replace(DONT_ALSO_RE,(m,v,at,all)=>{const d="don't "+(DONT_DO[v]||v), s=d+all.slice(at+m.length);
+    if(d==="don't lose"&&!new RegExp(String.raw`^don't lose (?:(?:the|my|its|any|those|these) )*(?:${Object.values(KEEP_MODS).join("|")}|${KEEP_ALL}|it|them|anything)(?![a-z])`).test(s)) return m;
+    return s.search(DONT_RESET_RE)===0||s.search(DONT_OFF_RE)===0?d:m;});
   if(!/\b(?:don'?t|didn'?t|not|never)\b/.test(t)) return null;
   const had=((state.mods||{}).custom&&state.mods.custom.items)||[], parts=[];
   let whole=false, hit=false;
