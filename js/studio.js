@@ -133,9 +133,25 @@ function savedLabel(iso){
   const o={day:"numeric",month:"short"}; if(t.getFullYear()!==now.getFullYear()) o.year="numeric";
   return "saved "+t.toLocaleDateString("en-GB",o);
 }
+// The builds in the list on screen, in order. Another tab may have changed the saved list since it was drawn,
+// so a button looks up its own build in the fresh list and never trusts the row number (Website #338).
+let drawnBuilds=[];
+function buildKey(b){return JSON.stringify([b.name,b.date||"",b.car,b.mods]);}
+function findDrawn(i,list){const d=drawnBuilds[i], k=d&&buildKey(d); return d?list.findIndex(b=>buildKey(b)===k):-1;}
+function myBuildsNote(text){$("myBuildsNote").textContent=text;}
+function focusBuildBtn(kind,i,opts){
+  const ul=$("myBuildsList"), b=(i>=0&&ul.querySelector(`[data-${kind}="${i}"]`))||ul.querySelector("button")||$("saveBuildBtn");
+  b.focus(opts);
+}
+function buildGone(){
+  renderMyBuilds(); focusBuildBtn("open",-1);
+  myBuildsNote("That build was changed or deleted in another tab, so nothing was done. The list is now up to date.");
+}
+// "No" or Escape: redraw, then go back to the same build's Delete button, even if its row has moved.
+function cancelDelete(i){const d=drawnBuilds[i]; renderMyBuilds(); focusBuildBtn("del",d?drawnBuilds.findIndex(b=>buildKey(b)===buildKey(d)):-1);}
 function renderMyBuilds(){
   const list=loadMyBuilds(), box=$("myBuilds"), ul=$("myBuildsList");
-  box.hidden=!list.length; ul.innerHTML="";
+  box.hidden=!list.length; ul.innerHTML=""; drawnBuilds=list; myBuildsNote("");
   list.forEach((b,i)=>{
     const c=CARS.find(x=>x.id===b.car), mods=sanitizeAll(b.mods,c), kn=Object.keys(mods).length, n=partCount(mods);
     const li=document.createElement("li"), d=document.createElement("div"), sm=document.createElement("small");
@@ -185,7 +201,8 @@ function saveBuildAs(nm){
 $("myBuildsList").addEventListener("click",e=>{
   const o=e.target.closest("[data-open]"), x=e.target.closest("[data-del]"), yes=e.target.closest("[data-delyes]"), no=e.target.closest("[data-delno]"), list=loadMyBuilds();
   if(o){
-    const b=list[+o.dataset.open]; if(!b) return;
+    const b=list[findDrawn(+o.dataset.open,list)]; if(!b) return buildGone();
+    myBuildsNote("");
     const kept=Object.keys(state.mods).length?{car:state.car,mods:JSON.parse(JSON.stringify(state.mods))}:null;
     if(state.plateCar&&state.plateCar!==b.car) clearPlate();
     state.car=b.car; state.mods=sanitizeAll(b.mods,car());
@@ -195,7 +212,8 @@ $("myBuildsList").addEventListener("click",e=>{
     if(kept) setTimeout(()=>offerUndo(kept),0);
   } else if(x){
     // Swap Open/Delete for "Delete? Yes / No" in this row.
-    const i=+x.dataset.del, b=list[i]; if(!b) return;
+    const i=+x.dataset.del, b=list[findDrawn(i,list)]; if(!b) return buildGone();
+    myBuildsNote("");
     const li=x.closest("li"); li.querySelectorAll("button").forEach(bt=>bt.remove());
     const q=document.createElement("span"); q.className="ask-del"; q.textContent="Delete?";
     const y=document.createElement("button"); y.type="button"; y.className="btn"; y.textContent="Yes"; y.dataset.delyes=i; y.setAttribute("aria-label",`Yes, delete ${b.name}. This can't be undone`);
@@ -203,16 +221,27 @@ $("myBuildsList").addEventListener("click",e=>{
     const wrap=document.createElement("span"); wrap.style.display="flex"; wrap.style.gap="6px"; wrap.style.alignItems="center"; wrap.style.gridColumn="2 / 4";
     wrap.append(q,y,n); li.appendChild(wrap); n.focus();
   } else if(yes){
-    const i=+yes.dataset.delyes; if(!list[i]) return;
-    list.splice(i,1); storeMyBuilds(list); renderMyBuilds();
-    const first=$("myBuildsList").querySelector("button"); (first||$("saveBuildBtn")).focus();
+    const i=findDrawn(+yes.dataset.delyes,list); if(i<0) return buildGone();
+    const [b]=list.splice(i,1), ok=storeMyBuilds(list); renderMyBuilds();
+    if(ok) focusBuildBtn("open",-1);
+    else {focusBuildBtn("del",drawnBuilds.findIndex(d=>buildKey(d)===buildKey(b))); myBuildsNote(`Sorry, this browser couldn't delete "${b.name}", so it's still saved.`);}
   } else if(no){
-    const i=+no.dataset.delno; renderMyBuilds();
-    const back=$("myBuildsList").querySelector(`[data-del="${i}"]`); (back||$("saveBuildBtn")).focus();
+    cancelDelete(+no.dataset.delno);
   }
 });
 $("myBuildsList").addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&e.target.closest("[data-delno],[data-delyes]")){const i=e.target.dataset.delno??e.target.dataset.delyes; renderMyBuilds(); const back=$("myBuildsList").querySelector(`[data-del="${i}"]`); if(back) back.focus();}
+  if(e.key==="Escape"&&e.target.closest("[data-delno],[data-delyes]"))cancelDelete(+(e.target.dataset.delno??e.target.dataset.delyes));
+});
+// Another tab saved or deleted a build (key is null when all site data is cleared). Leave the list alone while
+// it's asking "Delete?", or if the build whose button has focus has gone; its buttons are still safe to press.
+window.addEventListener("storage",e=>{
+  if(e.key!==MY_KEY&&e.key!==null) return;
+  const ul=$("myBuildsList"), at=document.activeElement;
+  if(ul.querySelector("[data-delyes]")) return;
+  if(!at||!ul.contains(at)){renderMyBuilds(); return;}
+  const kind=at.dataset.open!==undefined?"open":"del", now=findDrawn(+at.dataset[kind],loadMyBuilds());
+  if(now<0) return;
+  renderMyBuilds(); focusBuildBtn(kind,now,{preventScroll:true});
 });
 renderMyBuilds();
 

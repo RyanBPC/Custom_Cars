@@ -181,6 +181,8 @@ table.specs td.v{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .saveclash{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 0;font-size:13px}
 .saveclash[hidden]{display:none}
 .saveclash span{width:100%}
+.mybuilds-note{margin:8px 0 0;font-size:13px}
+.mybuilds-note:empty{margin:0}
 .mybuilds .ask-del{font-size:12.5px;color:var(--muted)}
 
 /* chat */
