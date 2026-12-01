@@ -3,7 +3,10 @@
    comparing the 3D view and the AI photo, which line up exactly because they come from the same frame. */
 "use strict";
 
-let ai3dReq = null, ai3dShotUrl = null, ai3dShotName = "", ai3dCam = null;
+// Each press of Make it a photo keeps its own details (its "job"), so a slow save or photo always goes with the
+// car, build and view it was made from. These two only track which press is the newest.
+let makeCount = 0, makeNewest = 0, stepsPicUrl = null;
+const SAVED_ELSEWHERE = "Saved for the car, build and view you started with. Go back to them to see it.";
 // Set once Google says the key has no billing, so later photos go straight to the free steps.
 let billingOff = false;
 try { billingOff = sessionStorage.getItem("customizacions.billingOff") === "1"; } catch (e) {}
@@ -55,42 +58,50 @@ const blobToDataUrl = b => new Promise(r => { const f = new FileReader(); f.onlo
 async function makePhoto() {
   const v = window.Viewer3D, btn = document.querySelector('[data-spin="photo"]');
   if (!v) return;
+  const n = ++makeCount, newest = () => n === makeNewest;
   btn.disabled = true;
   let shot = null;
   try { shot = await v.capture(); }
-  catch (e) { console.warn(e); panel("<p>Couldn't take the picture of this view. Try another setting, or refresh the page.</p>"); }
+  catch (e) { console.warn(e); if (n > makeNewest) panel("<p>Couldn't take the picture of this view. Try another setting, or refresh the page.</p>"); }
   finally { btn.disabled = false; }
-  if (!shot || !shot.blob) return;
+  if (!shot || !shot.blob || n < makeNewest) return;
+  makeNewest = n;
   const c = car();
   const envName = shot.env !== "photo" && env3dNames && env3dNames[shot.env] ? env3dNames[shot.env].name : null;
   const prompt = photo3dPrompt(c, envName, shot.mode, shot.inside);
-  ai3dReq = { source: "3d", car: c.id, env: shot.env, mode: shot.mode, angle: shot.angle % 360, mods: JSON.parse(JSON.stringify(state.mods)), prompt };
-  if (shot.inside) ai3dReq.pitch = shot.pitch;
-  Object.assign(ai3dReq, viewExtras(shot));
-  ai3dCam = shot.cam;
-  if (ai3dShotUrl) URL.revokeObjectURL(ai3dShotUrl);
-  ai3dShotUrl = URL.createObjectURL(shot.blob);
-  ai3dShotName = `${c.id}-3d-${shot.inside ? "inside-" + shot.inside + "-" : ""}${shot.env}-${shot.angle}deg.${shot.blob.type === "image/png" ? "png" : "jpg"}`;
-  try { const r = await api("api/lookup", ai3dReq); if (r.url) { showAi3d(r.url); panel("<p>Shown from your saved AI photos (no cost). This is an AI impression, not a real photo.</p>"); return; } } catch (e) {}
+  const req = { source: "3d", car: c.id, env: shot.env, mode: shot.mode, angle: shot.angle % 360, mods: JSON.parse(JSON.stringify(state.mods)), prompt };
+  if (shot.inside) req.pitch = shot.pitch;
+  Object.assign(req, viewExtras(shot));
+  const name = `${c.id}-3d-${shot.inside ? "inside-" + shot.inside + "-" : ""}${shot.env}-${shot.angle}deg.${shot.blob.type === "image/png" ? "png" : "jpg"}`;
+  const job = { req, cam: shot.cam, blob: shot.blob, name };
+  // After each wait: if Make it a photo has been pressed again, this one leaves the newer one's steps alone.
+  let saved = null;
+  try { saved = (await api("api/lookup", req)).url; } catch (e) {}
+  if (!newest()) return;
+  if (saved) { panel(showAi3d(job, saved) ? "<p>Shown from your saved AI photos (no cost). This is an AI impression, not a real photo.</p>" : `<p>${SAVED_ELSEWHERE}</p>`); return; }
   let status = null;
   try { status = await api("api/status"); } catch (e) {}
+  if (!newest()) return;
   if (status && status.mode !== "manual" && !billingOff) {
     const p = panel(`<p class="rendering">Making your photo… usually 10–30 seconds.</p>`);
     try {
-      const r = await api("api/render", { ...ai3dReq, image: await blobToDataUrl(shot.blob) });
-      showAi3d(r.url); panel("<p>Done. Drag across the picture to compare the 3D view and the AI photo. This is an AI impression, not a real photo.</p>");
+      const r = await api("api/render", { ...req, image: await blobToDataUrl(shot.blob) });
+      const shown = showAi3d(job, r.url); // always saved, even if a newer photo has been started
+      if (newest()) panel(shown ? "<p>Done. Drag across the picture to compare the 3D view and the AI photo. This is an AI impression, not a real photo.</p>" : `<p>${SAVED_ELSEWHERE}</p>`);
       return;
     } catch (e) {
       // No billing on the Google key: use the free steps instead (and don't ask Google again this visit).
       if (e.code === "needs_billing") { billingOff = true; try { sessionStorage.setItem("customizacions.billingOff", "1"); } catch (x) {} }
-      else if (e.code !== "manual_mode") { p.querySelector("p").textContent = e.message; return; }
+      if (!newest()) return;
+      if (e.code !== "needs_billing" && e.code !== "manual_mode") { p.querySelector("p").textContent = e.message; return; }
     }
   }
-  manual3dPanel(prompt, billingOff ? "Automatic photos need billing on your Google key, so here's the free way (nothing is charged)." : "");
+  manual3dPanel(job, billingOff ? "Automatic photos need billing on your Google key, so here's the free way (nothing is charged)." : "");
 }
 
 // Free route: the same four steps as the photo views, using the captured 3D picture.
-function manual3dPanel(prompt, note = "") {
+function manual3dPanel(job, note = "") {
+  const prompt = job.req.prompt;
   const p = panel(`
     ${note ? `<p class="muted small">${note}</p>` : ""}
     <h4>Make it a photo, free, 4 quick steps</h4>
@@ -102,20 +113,25 @@ function manual3dPanel(prompt, note = "") {
     </ol>
     <details><summary>See the instruction</summary><textarea readonly rows="9"></textarea></details>
     <p class="muted small status" role="status">Results are saved, so the same view and build show instantly next time.</p>`);
-  const status = t => { p.querySelector(".status").textContent = t; };
-  const dl = p.querySelector("a[download]"); dl.href = ai3dShotUrl; dl.setAttribute("download", ai3dShotName);
-  p.querySelector("textarea").value = prompt;
+  // The panel is reused, so keep hold of these steps' own parts: a late message can't land in newer steps.
+  const statusEl = p.querySelector(".status"), copied = p.querySelector(".copied"), copiedPic = p.querySelector(".copied-pic");
+  const details = p.querySelector("details"), text = p.querySelector("textarea");
+  const status = t => { statusEl.textContent = t; };
+  if (stepsPicUrl) URL.revokeObjectURL(stepsPicUrl); // the older steps have just been replaced
+  const picUrl = stepsPicUrl = URL.createObjectURL(job.blob);
+  const dl = p.querySelector("a[download]"); dl.href = picUrl; dl.setAttribute("download", job.name);
+  text.value = prompt;
   p.querySelector("[data-copy]").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(prompt); } catch (e) { p.querySelector("details").open = true; p.querySelector("textarea").select(); document.execCommand("copy"); }
-    p.querySelector(".copied").hidden = false;
+    try { await navigator.clipboard.writeText(prompt); } catch (e) { details.open = true; text.select(); document.execCommand("copy"); }
+    copied.hidden = false;
   });
   // Copies the 3D picture itself, so it can be pasted straight into Gemini.
   p.querySelector("[data-copy-pic]").addEventListener("click", async () => {
     try {
-      const blob = await (await fetch(ai3dShotUrl)).blob();
-      const png = blob.type === "image/png" ? blob : await new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); c.toBlob(r, "image/png"); }; i.src = ai3dShotUrl; });
+      const blob = job.blob;
+      const png = blob.type === "image/png" ? blob : await new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); c.toBlob(r, "image/png"); }; i.src = picUrl; });
       await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-      p.querySelector(".copied-pic").hidden = false;
+      copiedPic.hidden = false;
     } catch (e) { status("Couldn't copy the picture here; use download instead."); }
   });
   const addResult = file => {
@@ -124,9 +140,10 @@ function manual3dPanel(prompt, note = "") {
     if (file.size > 15 * 1024 * 1024) { status("That picture is too large (max 15 MB)."); return; }
     const reader = new FileReader();
     reader.onload = async () => {
-      try { showAi3d((await api("api/upload", { ...ai3dReq, image: reader.result })).url); }
+      let shown;
+      try { shown = showAi3d(job, (await api("api/upload", { ...job.req, image: reader.result })).url); }
       catch (err) { status(err.message); return; }
-      status("Added. Drag across the picture to compare the 3D view and the AI photo. This is an AI impression, not a real photo.");
+      status(shown ? "Added. Drag across the picture to compare the 3D view and the AI photo. This is an AI impression, not a real photo." : SAVED_ELSEWHERE);
     };
     reader.readAsDataURL(file);
   };
@@ -134,7 +151,7 @@ function manual3dPanel(prompt, note = "") {
   // Pasting a picture anywhere on the page (Ctrl+V) adds it as the result while these steps are open.
   if (manualPaste) document.removeEventListener("paste", manualPaste);
   manualPaste = e => {
-    if (p.hidden || !document.body.contains(p) || e.target.closest("input, textarea, [contenteditable]")) return;
+    if (p.hidden || !statusEl.isConnected || e.target.closest("input, textarea, [contenteditable]")) return;
     const item = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
     if (item) { e.preventDefault(); addResult(item.getAsFile()); }
   };
@@ -369,12 +386,18 @@ function selectViewTab(tab) {
     $("aiTurn").hidden = true; $("ai3d").hidden = true; $("viewer3d").classList.remove("ai-photo-on"); aiBar(""); if (typeof setSpinSplit === "function") setSpinSplit(spinSplitPos); }
   renderAiStrip();
 }
-// A photo was just made (or added): show it in the AI Photo tab and save its spot.
-function showAi3d(url) {
+// A photo was just made, added or found: save its spot, then show it in the AI Photo tab, but only if the same
+// car, build and view are still on screen. Returns true if it's shown.
+function showAi3d(job, url) {
+  const key = viewKey(job.req), cur = currentViewReq();
+  // Compared before the tab opens, as opening it can change a street or forest view to Photoshoot.
+  const same = !!cur && viewKey(cur.req) === key;
+  rememberPhoto(job.req, url, job.cam);
+  if (!same) return false;
   aiTab = false; selectViewTab("ai");
   aiCheckToken++; // this photo wins over a check that's still running
-  const key = viewKey(ai3dReq);
-  showPhoto(url, key); rememberPhoto(ai3dReq, url, ai3dCam);
+  showPhoto(url, key);
+  return true;
 }
 // The build changed: show it in 3D. Photos of other builds stay saved and come back with that build.
 function hideAi3d() { if (aiTab) selectViewTab("3d"); }
