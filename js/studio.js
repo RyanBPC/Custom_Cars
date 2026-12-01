@@ -2,6 +2,8 @@
 "use strict";
 /* ---------- DOM refs ---------- */
 const $=id=>document.getElementById(id);
+// Makes text safe to put in innerHTML. Part names can come from links, saved builds and the chat, so always use it for them.
+const escHtml=s=>String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const stage=$("stage"), afterL=$("afterLayer"), beforeL=$("beforeLayer"), split=$("split");
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -62,7 +64,7 @@ function renderInfo(){
   }).join("");
   const ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order);
   const pc=partCount(state.mods); $("modCount").textContent=pc+(pc===1?" part":" parts");
-  $("fitted").innerHTML=ids.length?ids.map(id=>`<li><div>${modLabel(id,state.mods[id])}<small>${MODS[id].cat}</small></div><span class="mono">${fmt(modPrice(id,state.mods[id],c))}</span><button class="x" type="button" data-remove="${id}" aria-label="Remove ${MODS[id].name}">×</button></li>`).join(""):`<li class="empty">Stock. Ask the advisor for your first upgrade.</li>`;
+  $("fitted").innerHTML=ids.length?ids.map(id=>`<li><div>${escHtml(modLabel(id,state.mods[id]))}<small>${MODS[id].cat}</small></div><span class="mono">${fmt(modPrice(id,state.mods[id],c))}</span><button class="x" type="button" data-remove="${id}" aria-label="Remove ${MODS[id].name}">×</button></li>`).join(""):`<li class="empty">Stock. Ask the advisor for your first upgrade.</li>`;
   const bc=buildCost(c,state.mods);
   $("totals").innerHTML=`<div><span>Car, ${c.used?"used":"new"} (approx.)</span><span class="mono">${fmt(c.price)}</span></div><div><span>Parts and fitting</span><span class="mono">${fmt(bc)}</span></div><div class="grand"><span>Total</span><span class="mono">${fmt(c.price+bc)}</span></div>`;
   $("buyLink").href=forSaleUrl(c);
@@ -107,11 +109,11 @@ $("shareBtn").addEventListener("click",async()=>{
 // Print (or save as PDF) a plain build sheet to take to a garage: car, parts with prices, totals, date and link.
 $("printBtn").addEventListener("click",()=>{
   const c=car(),ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order),bc=buildCost(c,state.mods),reg=privateReg(state.mods)||state.plate;
-  const t=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  const t=escHtml;
   const day=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   $("printSheet").innerHTML=`<h1>${t(c.make+" "+c.model)}</h1><p>${t(c.gen+" · "+c.engine+(reg?" · "+reg:""))}<br>Build sheet from Custom Cars · ${day}</p>`+
     `<table><thead><tr><th>Part</th><th>Type</th><th>Fitted price (approx.)</th></tr></thead><tbody>`+
-    (ids.length?ids.map(id=>`<tr><td>${modLabel(id,state.mods[id])}</td><td>${t(MODS[id].cat)}</td><td>${fmt(modPrice(id,state.mods[id],c))}</td></tr>`).join(""):`<tr><td colspan="3">Stock car, no parts yet.</td></tr>`)+
+    (ids.length?ids.map(id=>`<tr><td>${escHtml(modLabel(id,state.mods[id]))}</td><td>${t(MODS[id].cat)}</td><td>${fmt(modPrice(id,state.mods[id],c))}</td></tr>`).join(""):`<tr><td colspan="3">Stock car, no parts yet.</td></tr>`)+
     `</tbody><tfoot><tr><td colspan="2">Parts and fitting</td><td>${fmt(bc)}</td></tr><tr><td colspan="2">Car, ${c.used?"used":"new"} (approx.)</td><td>${fmt(c.price)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${fmt(c.price+bc)}</b></td></tr></tfoot></table>`+
     `<p><b>Take this to a garage and ask for a fitted quote.</b> Prices are estimates for parts and fitting at UK specialists.</p><p class="print-link">Reopen this build: ${t(buildLink())}</p>`;
   window.print();
