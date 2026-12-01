@@ -170,7 +170,22 @@ $("saveBuildBtn").addEventListener("click",()=>{
 });
 $("saveCancel").addEventListener("click",()=>closeSaveRow(true));
 $("saveRow").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault(); closeSaveRow(true);}});
-function hideSaveClash(){$("saveClash").hidden=true;}
+let fullAsk=null; // the "My builds is full" question on screen: {base, both, gone}
+function hideSaveClash(){$("saveClash").hidden=true; $("saveFull").hidden=true; fullAsk=null;}
+// Ask on the page before replacing an older build with the same name.
+function askClash(nm){
+  hideSaveClash();
+  $("saveClashMsg").textContent=`You already have a build called "${nm}". Replace it?`;
+  $("saveClash").hidden=false; $("saveReplace").focus();
+}
+// Ask before a 13th build pushes out the oldest (Website #339). Cancel gets the focus, as this can't be undone.
+function askFull(base,both,gone,key,again){
+  hideSaveClash();
+  const names=gone.map(b=>`"${b.name}"${savedLabel(b.date)?` (${savedLabel(b.date)})`:""}`).join(", "), one=gone.length===1;
+  $("saveFullMsg").textContent=`${again?"Your saved builds changed in another tab, so please check again. ":""}My builds is full (${MY_MAX} is the most). Saving this one will remove your oldest, ${names}. This can't be undone.`;
+  $("saveFullYes").textContent=one?"Remove it and save":"Remove them and save";
+  fullAsk={base,both,gone:key}; $("saveFull").hidden=false; $("saveFullNo").focus();
+}
 function freeBuildName(nm,list){
   for(let i=2;;i++){const suf=` (${i})`, c=nm.slice(0,60-suf.length)+suf; if(!list.some(b=>b.name===c)) return c;}
 }
@@ -178,25 +193,32 @@ $("saveName").addEventListener("input",hideSaveClash);
 $("saveBuildBtn").addEventListener("click",hideSaveClash);
 $("saveCancel").addEventListener("click",hideSaveClash);
 $("saveReplace").addEventListener("click",()=>{hideSaveClash(); saveBuildAs(currentSaveName());});
-$("saveBoth").addEventListener("click",()=>{hideSaveClash(); const nm=currentSaveName(); saveBuildAs(freeBuildName(nm,loadMyBuilds()));});
+$("saveBoth").addEventListener("click",()=>{hideSaveClash(); saveBuildAs(currentSaveName(),true);});
+$("saveFullNo").addEventListener("click",()=>{hideSaveClash(); $("saveName").focus();});
+$("saveFullYes").addEventListener("click",()=>{
+  const a=fullAsk; hideSaveClash(); if(!a) return;
+  // Another tab may have saved a build with this name since the question was asked.
+  if(!a.both&&loadMyBuilds().some(b=>b.name===a.base)) return askClash(a.base);
+  saveBuildAs(a.base,a.both,a.gone);
+});
 function currentSaveName(){return ($("saveName").value.trim()||defaultBuildName()).slice(0,60);}
 $("saveRow").addEventListener("submit",e=>{
   e.preventDefault();
   const nm=currentSaveName();
-  if(loadMyBuilds().some(b=>b.name===nm)){ // ask on the page before replacing an older build
-    $("saveClashMsg").textContent=`You already have a build called "${nm}". Replace it?`;
-    $("saveClash").hidden=false; $("saveReplace").focus(); return;
-  }
+  if(loadMyBuilds().some(b=>b.name===nm)) return askClash(nm);
   saveBuildAs(nm);
 });
-function saveBuildAs(nm){
-  const list=loadMyBuilds().filter(b=>b.name!==nm); // Replace: same name swaps out the old one
+// both: keep the build of the same name and save this one as "name (2)". okGone: the build(s) the user agreed to remove.
+function saveBuildAs(base,both=false,okGone=null){
+  const saved=loadMyBuilds(), nm=both?freeBuildName(base,saved):base;
+  const list=saved.filter(b=>b.name!==nm); // Replace: same name swaps out the old one
   list.unshift({name:nm,car:state.car,mods:JSON.parse(JSON.stringify(state.mods)),date:new Date().toISOString()});
-  const dropped=list.length>MY_MAX;
+  const gone=list.slice(MY_MAX), key=JSON.stringify(gone.map(buildKey));
+  if(gone.length&&key!==okGone) return askFull(base,both,gone,key,okGone!==null);
   if(!storeMyBuilds(list)){addAI("Sorry, this browser won't let me save builds. Use \"Copy build link\" instead.");return;}
   closeSaveRow(true); renderMyBuilds();
   const b=$("saveBuildBtn"); b.textContent="Saved ✓"; setTimeout(()=>{b.textContent="Save build";},2500);
-  addAI(`Saved "${nm}" under My builds, below the build sheet.${dropped?" Your oldest saved build was removed to make room (12 is the most).":""}`);
+  addAI(`Saved "${nm}" under My builds, below the build sheet.${gone.length?` Removed ${gone.map(b=>`"${b.name}"`).join(", ")} to make room.`:""}`);
 }
 $("myBuildsList").addEventListener("click",e=>{
   const o=e.target.closest("[data-open]"), x=e.target.closest("[data-del]"), yes=e.target.closest("[data-delyes]"), no=e.target.closest("[data-delno]"), list=loadMyBuilds();
