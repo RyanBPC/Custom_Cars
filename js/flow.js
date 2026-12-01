@@ -67,7 +67,13 @@ addEventListener("hashchange", stepForHash);
 const PHOTO_KEY = "customcars.myphoto", RESULT_KEY = "customcars.myresults";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
-let myPhoto = load(PHOTO_KEY, null); // { car, url } or null
+let myPhoto = load(PHOTO_KEY, null); // { car, url, id } or null. Photos added before ids were saved have no id.
+// A photo's id comes from the picture itself, so adding the same photo again finds its AI pictures again.
+function photoId(url) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < url.length; i++) { const ch = url.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
+  return (a >>> 0).toString(36) + "-" + (b >>> 0).toString(36);
+}
 
 // Shrinks a picture to at most 1600px wide as a JPEG, so it fits in the browser's storage.
 // iPhone (HEIC/HEIF) and AVIF pictures can't be opened by most browsers, so say how to fix it.
@@ -104,10 +110,18 @@ function renderMyPhoto() {
 }
 el("myPhotoAdd").addEventListener("click", () => el("myPhotoFile").click());
 el("myPhotoRemove").addEventListener("click", () => { myPhoto = null; try { localStorage.removeItem(PHOTO_KEY); } catch (e) {} renderMyPhoto(); el("myPhotoAdd").focus(); });
+el("myPhotoSaved").addEventListener("click", e => {
+  if (!e.target.closest("[data-forget]")) return;
+  const gone = forgetResults(otherResults());
+  renderMyRender();
+  if (!gone) el("myPhotoSavedText").textContent = "This browser couldn't delete them. Please try again.";
+  el("myPhotoAdd").focus();
+});
 el("myPhotoFile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
-    myPhoto = { car: state.car, url: await shrink(f) };
+    const url = await shrink(f);
+    myPhoto = { car: state.car, url, id: photoId(url) };
     if (!store(PHOTO_KEY, myPhoto)) el("flowCarNote").textContent = "Added for now, but this browser couldn't save it for next time.";
   } catch (err) { el("flowCarNote").textContent = err.message; return; }
   renderMyPhoto();
@@ -321,11 +335,41 @@ addEventListener("scroll", () => { if (!partsShown) loadShots(); }, { passive: t
 addEventListener("viewer3d-ready", () => { partsShown = false; loadShots(); });
 
 /* ---------- step 4: your photo with the build, through the free Gemini app ---------- */
-let results = load(RESULT_KEY, {}); // prompt key -> result picture
+// Result pictures, saved as "p:<photo id>|<car>|<instruction>" so each one only shows with its own photo.
+// Ones saved before photo ids are just "<car>|<instruction>". They only show with a photo that's also from before.
+let results = load(RESULT_KEY, {});
+let resultPrefix = { url: "", text: "" }; // the current photo's, worked out once per photo
+function photoPrefix() {
+  if (resultPrefix.url !== myPhoto.url) resultPrefix = { url: myPhoto.url, text: `p:${myPhoto.id || photoId(myPhoto.url)}|` };
+  return resultPrefix.text;
+}
+// Saved pictures that don't go with the photo in step 1 (all of them when there's no photo).
+function otherResults() {
+  return Object.keys(results).filter(k => !myPhoto || !(k.startsWith(photoPrefix()) || (!myPhoto.id && !k.startsWith("p:"))));
+}
+// Deletes pictures from what's saved as well as what's on screen: a picture too big to save is only on screen,
+// so saving the on-screen list could fail and leave the deleted ones behind. False if the browser couldn't.
+function forgetResults(keys) {
+  const kept = load(RESULT_KEY, {});
+  const wasSaved = keys.some(k => k in kept);
+  keys.forEach(k => delete kept[k]);
+  if (wasSaved && !store(RESULT_KEY, kept)) return false;
+  results = { ...results };
+  keys.forEach(k => delete results[k]);
+  return true;
+}
+function renderSaved() {
+  const n = otherResults().length, one = n === 1;
+  el("myPhotoSaved").hidden = !n;
+  el("myPhotoSavedText").textContent = !n ? ""
+    : `${n} AI picture${one ? "" : "s"} you added in step 4 ${one ? "is" : "are"} still saved in this browser${myPhoto ? `, but ${one ? "isn't" : "aren't"} matched to this photo` : ""}. ${one ? "It" : "They"} may show your car and number plate.`;
+  el("myPhotoSaved").querySelector("[data-forget]").textContent = one ? "Delete this AI picture" : `Delete these ${n} AI pictures`;
+}
 function myPrompt(c) {
   return photoPrompt(c, state.mods, "photo", { ownPhoto: true }).replace(/^Edit this photo of a /, "Edit this photo of my own ") + "\nIt's a real photo, so keep my car's own details, the number plate area and the surroundings exactly as they are.";
 }
 function renderMyRender() {
+  renderSaved();
   const box = el("myRender"), c = car();
   if (!myPhoto || myPhoto.car !== c.id) {
     box.innerHTML = `<div class="myrender-empty"><p><b>Add a photo of your ${esc(c.make)} ${esc(c.model)} in step 1</b> and your build is added to it here.</p>
@@ -337,7 +381,8 @@ function renderMyRender() {
     box.innerHTML = `<div class="myrender-empty"><p><b>Add a part you can see first</b> (wheels, a colour, a drop, a spoiler…) in step 2. Engine parts don't change the look.</p></div>`;
     return;
   }
-  const prompt = myPrompt(c), key = c.id + "|" + prompt, result = results[key];
+  const prompt = myPrompt(c), oldKey = c.id + "|" + prompt, key = photoPrefix() + oldKey;
+  const shown = results[key] || myPhoto.id ? key : oldKey, result = results[shown];
   box.innerHTML = `
     <div class="myrender-compare${result ? "" : " solo"}">
       <figure><img src="${myPhoto.url}" alt="Your car now"><figcaption>Now</figcaption></figure>
@@ -347,7 +392,7 @@ function renderMyRender() {
       <li><a class="btn sm" download="my-car.jpg" href="${myPhoto.url}">Download your photo</a></li>
       <li><button type="button" class="btn sm" data-copy>Copy the AI instruction</button> <span class="muted small" data-copied hidden>Copied</span></li>
       <li><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> Attach your photo, paste the instruction and send.</li>
-      <li><button type="button" class="btn sm primary" data-pick>${result ? "Replace the result" : "Add the result"}</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden tabindex="-1" aria-hidden="true"> Download Gemini's picture and choose it here.</li>
+      <li><button type="button" class="btn sm primary" data-pick>${result ? "Replace the result" : "Add the result"}</button>${result ? ` <button type="button" class="btn sm ghost" data-drop>Remove this picture</button>` : ""}<input type="file" accept="image/png,image/jpeg,image/webp" hidden tabindex="-1" aria-hidden="true"> Download Gemini's picture and choose it here.</li>
     </ol>
     <details><summary>See the instruction</summary><textarea readonly rows="9"></textarea></details>
     <p class="muted small" data-msg aria-live="polite">${result ? "Change your build and the steps start again for the new look. This build's picture stays saved." : "Free. Gemini makes the picture; it's an AI impression, so details may differ from real parts."}</p>`;
@@ -358,12 +403,18 @@ function renderMyRender() {
   });
   const file = box.querySelector("input[type=file]");
   box.querySelector("[data-pick]").addEventListener("click", () => file.click());
+  box.querySelector("[data-drop]")?.addEventListener("click", () => {
+    if (!forgetResults([shown])) { box.querySelector("[data-msg]").textContent = "This browser couldn't delete the picture. Please try again."; return; }
+    renderMyRender();
+    box.querySelector("[data-msg]").textContent = "Picture removed. Your photo and build are unchanged.";
+    box.querySelector("[data-pick]").focus();
+  });
   file.addEventListener("change", async () => {
     const f = file.files[0]; if (!f) return;
     let pic;
     try { pic = await shrink(f); } catch (err) { box.querySelector("[data-msg]").textContent = err.message; return; }
     // This build's picture goes last (newest); keep the newest few only, so the browser's storage doesn't fill up.
-    const rest = { ...results }; delete rest[key];
+    const rest = { ...results }; delete rest[key]; delete rest[shown];
     results = { ...rest, [key]: pic };
     const keys = Object.keys(results); while (keys.length > 6) delete results[keys.shift()];
     // If storage is still full, drop the oldest saved pictures until this one fits.
@@ -374,6 +425,7 @@ function renderMyRender() {
       // Even on its own it won't fit: show it now, keep the older saved pictures, and say so.
       const kept = load(RESULT_KEY, {});
       results = { ...kept, [key]: pic };
+      renderSaved();
       const m = el("myRender").querySelector("[data-msg]");
       if (m) m.textContent = "Shown for now, but this browser couldn't keep it for next time.";
     }

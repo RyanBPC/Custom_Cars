@@ -144,6 +144,10 @@ if (location.protocol === "file:") {
           <div class="picker brands" id="brandPicker" role="group" aria-label="Choose a brand"></div>
           <div class="picker" id="picker" role="group" aria-label="Choose a model"></div>
           <p class="muted small flow-pick-note" id="flowCarNote" aria-live="polite"></p>
+          <div class="flow-pick-note" id="myPhotoSaved" hidden>
+            <p class="muted small" id="myPhotoSavedText" role="status"></p>
+            <button type="button" class="btn sm ghost" data-forget>Delete</button>
+          </div>
         </div>
         <div class="myphoto" id="myPhoto">
           <img id="myPhotoImg" alt="Your photo of your car" hidden>
