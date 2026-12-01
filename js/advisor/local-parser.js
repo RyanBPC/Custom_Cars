@@ -163,7 +163,7 @@ const KEEP_ALL=String.raw`(?:everything(?: else)?|it all|the lot|the rest|all(?:
 const KEEP_OFF=String.raw`(?:remove|take off|get rid of|ditch|lose|bin|scrap|clear|delete|strip(?: off)?|undo)`;
 const KEEP_STD=String.raw`back to (?:the )?(?:stock|standard|original|factory|normal)`;
 const KEEP_BUT=String.raw`(?:except(?: for)?|apart from|other than|besides|but not|but(?! (?:not|keep|leave|add|fit|put|make|give|then|with|paint|wrap|lower|want|need|i|we|you|can|could|please|also|just|an?|some|new|bigger|smaller)\b))`;
-const KEEP_CLEAR=String.raw`(?:${KEEP_OFF} ${KEEP_ALL}(?: off)?|take ${KEEP_ALL} off|(?:(?:put|take|set|bring|turn|change|go) )?(?:(?:it|this|the car|my car|the whole car|${KEEP_ALL}) )?${KEEP_STD}|make (?:it|the car) (?:standard|stock|original|normal|factory)(?: again)?|reset(?: (?:it|the car|my car|the build|${KEEP_ALL}))?|start (?:again|over))(?: (?:from|on) (?:it|the car|my car))?`;
+const KEEP_CLEAR=String.raw`(?:${KEEP_OFF} ${KEEP_ALL}(?: off)?|take ${KEEP_ALL} off|(?:(?:put|take|set|bring|turn|change|go) )?(?:(?:it|this|the car|my car|the whole car|${KEEP_ALL}) )?${KEEP_STD}|make (?:it|the car) (?:standard|stock|original|normal|factory)(?: again)?|reset(?: (?:it|the car|my car|the build|${KEEP_ALL}))?|start (?:again|over)|strip (?:it|the car|my car) (?:back|down))(?: (?:from|on) (?:it|the car|my car))?`;
 const KEEP_RES=[
   // "Put everything except the wheels back to standard", "take everything apart from the wheels off".
   new RegExp(String.raw`\b(?:put|take|set|bring|turn|change) ${KEEP_ALL},? ${KEEP_BUT} (.+?) (?:${KEEP_STD}|off)(?![a-z])(.*)$`),
@@ -188,6 +188,9 @@ function keepPlan(text){
   const answer=reply=>({reply,switchCar:null,reset:false,apply:[],remove:[],notes:{}});
   if(CARS.some(x=>x.id!==c.id&&x.keys.some(k=>new RegExp("(^|[^a-z0-9])"+k.replace(/-/g,"\\-")+"([^a-z0-9]|$)").test(t)))) return answer("That names another car, so I haven't changed anything. Switch car first, or say which parts to keep on this one.");
   if(!Object.keys(mods).length) return answer("Your car is already standard, so there's nothing to take off.");
+  // "I want the bonnet back to standard but keep the wheels" is about the bonnet, not a clear-out (Car #325).
+  const lead=t.slice(0,m.index).trim();
+  if(m[0].startsWith("back to")&&/\b(?:the|my|its) [a-z ]+$/.test(lead)&&areaOf(lead)&&!/\b(?:don't|dont|do not|never|not)\b/.test(t)) return null;
   // Anything before the request ("don't ...", "add underglow and ...") makes it unclear, so nothing is wiped on a guess.
   const before=t.slice(0,m.index).replace(/\b(?:please|pls|can|could|would|you|we|i'd|i'll|i|want|like|need|to|let's|lets|just|now|ok|okay|right|hi|hey|so|actually|then|go|and)\b|[^a-z0-9]/g,"");
   if(before) return answer("I wasn't sure about the first part of that, so I haven't changed anything. Please ask for the clear-out on its own, like \"remove everything except the wheels\".");
@@ -309,6 +312,109 @@ function dontPlan(text){
   if(/^Just say it simply/.test(next.reply)) return answer(left);
   return {...next,reply:parts.length?next.reply+" "+left.replace(/^OK, /,""):next.reply};
 }
+/* "Keep the wheels", "leave the wheels alone", "don't change the wheels" (Car #325): the part named stays exactly as it is and the
+   rest of the message is done. Only when nothing new is asked of that part: "keep the wheels but make them black" and "keep the
+   exhaust standard" don't match, so they're read as before. */
+const LEAVE_NOT=/(?:\b(?:don'?t|do not|never|not|can'?t|cannot|won'?t|didn'?t|doesn'?t|why|how)\b(?:\s+(?!and\b|but\b|then\b)[a-z']+){0,4})\s*$/;
+const LEAVE_PART=String.raw`((?:(?!\b(?:and|or|but|then|with|while|if|because|to|for|as|alone|on|the same|how|don'?t|doesn'?t)\b)[a-z0-9″" -])+?)`;
+const LEAVE_END=String.raw`(?:\s+(?:please|pls|thanks|mate|though))*(?=\s*(?:$|[,.;!?&+]|\b(?:and|or|but|then|while|plus|because|cos|as i)\b|\b(?:add|fit|remove|lower it|remap it|(?:paint|wrap|tint) (?:it|the|my))(?:\s|$)))`;
+const LEAVE_AS=String.raw`(?:\s+(?:alone|on|the same|unchanged|untouched|as (?:it is|they are|is)|how (?:it is|they are)|exactly as (?:it is|they are)))?`;
+const LEAVE_RES=[
+  new RegExp(String.raw`\b(?:keep|leave)\s+(?:(?:just|only)\s+)?${LEAVE_PART}${LEAVE_AS}${LEAVE_END}`,"g"),
+  // "Don't change the wheels to black" is still no change, so what comes after "to" goes with it.
+  new RegExp(String.raw`(?<!\bwhy (?:do |did )?(?:you |we |i )?)\b(?:(?:don'?t|do not|never)(?: (?:want|need)(?: you)? to| want you to)?\s+(?:change|touch|swap|replace|alter|mess with)|(?:there(?:'?s| is) )?no need to (?:change|touch|swap|replace)|(?:(?:you|we|i) )?(?:needn'?t|need not) (?:change|touch|swap|replace)|(?:avoid|without) (?:changing|touching|swapping|replacing|altering))\s+${LEAVE_PART}(?:\s+(?:to|for)\s+(?:(?!\b(?:and|but|then)\b)[^,.;!?])+)?${LEAVE_END}`,"g"),
+  new RegExp(String.raw`\b((?:the|my)\s+[a-z -]+?)\s+(?:don'?t|doesn'?t|do not|does not)\s+need\s+(?:to be\s+(?:changed|removed|replaced|swapped)|changing|removing|replacing|swapping)${LEAVE_END}`,"g")];
+const LEAVE_WANT_RE=new RegExp(String.raw`\bi still want\s+((?:the|my)\s+[a-z -]+?)${LEAVE_END}`,"g");
+const LEAVE_LOOK=new Set("matte matt satin gloss glossy carbon fibre fiber smoked dark tinted big large new nice loud valved forged mesh multi-spoke monoblock deep-dish turbofan rear front alloy inch in".split(" "));
+// Which part a few words name: {id} for a main part, {names} for fitted extras, or null when it isn't clearly one part.
+function leavePart(words,bare){
+  const mods=state.mods||{}, had=(mods.custom&&mods.custom.items)||[];
+  let p=words.replace(/\s+/g," ").trim();
+  const det=/^(?:the|my|its|those|these)\s/.test(p);
+  p=p.replace(/^(?:(?:the|my|its|those|these)\s+)+/,"");
+  if(!p||(bare&&!det&&p.includes(" "))) return null;
+  const is=(re,s)=>new RegExp(`^(?:${re})$`).test(s);
+  const extra=had.filter(i=>i.name.toLowerCase()===p||EXTRA_PARTS.some(e=>e.name===i.name&&e.re.test(p)));
+  if(extra.length&&!is(KEEP_MODS.wheels,p.split(" ").pop())) return {say:p,id:"",names:extra.map(i=>i.name)};
+  const w=p.split(" ");
+  while(w.length>1&&(LEAVE_LOOK.has(w[0])||RIM_FINISH[w[0]]||COLOURS.some(x=>x[0]===w[0])||/^\d{2}(?:in|-inch|"|″)?$/.test(w[0]))) w.shift();
+  const noun=w.join(" ");
+  const id=Object.keys(KEEP_MODS).find(k=>is(KEEP_MODS[k],p))||(!EXTRA_PARTS.some(e=>e.re.test(p))&&Object.keys(KEEP_MODS).find(k=>is(KEEP_MODS[k],noun)))||(is(KEEP_MODS.wheels,noun)?"wheels":"");
+  if(id) return {say:p,id,names:had.filter(i=>(KEEP_WITH[id]||[]).includes(i.name)).map(i=>i.name)};
+  const area=Object.keys(STOCK_AREAS).find(k=>is(STOCK_AREAS[k].word,p));
+  if(area) return {say:p,id:(STOCK_AREAS[area].mods||[])[0]||"",names:had.filter(i=>STOCK_AREAS[area].items.includes(i.name)).map(i=>i.name)};
+  return null;
+}
+function leavePlan(text){
+  let t=paintNames(fixTypos(wheelBrands(String(text).toLowerCase().replace(/[’]/g,"'")))).replace(/\s+/g," ").trim();
+  if(!/\b(?:keep|leave|still want|change|changing|touch|touching|swap|swapping|replace|replacing|alter|altering|mess|need)\b/.test(t)) return null;
+  const parts=[]; let only=false, unclear=false, firm=false;
+  const mods=state.mods||{}, had=(mods.custom&&mods.custom.items)||[];
+  const take=(re,i)=>{
+    re.lastIndex=0;
+    for(let m;(m=re.exec(t));){
+      const part=leavePart(m[1]), before=t.slice(0,m.index);
+      if(!part||(i===0&&LEAVE_NOT.test(before))||(i===3&&!(part.id&&mods[part.id])&&!part.names.length)) continue;
+      let after=t.slice(m.index+m[0].length);
+      const list=[part];
+      // "The wheels and the spoiler": only words that are a part and nothing else carry the list on.
+      for(let n;(n=after.match(/^\s*(?:,\s*(?:and|or)\b|,|\band\b|\bor\b|&|\+)\s*((?:(?!\b(?:and|or|but|then)\b)[^,.;!?&+])+)/));){
+        const next=leavePart(n[1].replace(/\s+(?:alone|on|the same|as they are|please|pls|thanks)\s*$/,""),true); if(!next) break;
+        list.push(next); after=after.slice(n[0].length);
+      }
+      // A new look for the part itself ("but make them black", "but in black") isn't "leave it alone".
+      if(/^[\s,]*(?:(?:and|but|just|then|please)\s+)*(?:(?:make|paint|change|turn|wrap|get|have|want|put|swap|refurb|polish|powder ?coat)\s+(?:them|those|these)\b|in\s)/.test(after)
+        ||(!/s$/.test(list[list.length-1].say)&&/^[\s,]*(?:but|just)\s+(?:(?:just|please)\s+)*(?:make|paint|change|turn|wrap)\s+it\b/.test(after))){unclear=true;return;}
+      after=after.replace(/^\s*(?:because|cos|as i)\b(?:(?!\b(?:and|but|then)\b)[^,.;!?])*/,"");
+      if(/\b(?:just|only)\b/.test(m[0])||/\b(?:just|only)(?: want to)?\s*$/.test(before)) only=true;
+      if(i===1||i===2) firm=true;
+      for(const x of list) if(!parts.some(y=>y.say===x.say)) parts.push(x);
+      t=before+" , "+after; re.lastIndex=0;
+    }
+  };
+  // "Don't change ..." first, so "keep" never sees the middle of it.
+  take(LEAVE_RES[1],1); take(LEAVE_RES[2],2); take(LEAVE_RES[0],0); take(LEAVE_WANT_RE,3);
+  if(unclear||!parts.length) return null;
+  const and=a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0];
+  const answer=reply=>({reply,switchCar:null,reset:false,apply:[],remove:[],notes:{}});
+  const named=and(parts.map(x=>x.say)), left=`I've left the ${named} alone.`;
+  const rest=t.replace(/^(?:[\s,.;!?]|\b(?:and|but|then|please|while|also)\b)+|(?:[\s,.;!?]|\b(?:and|but|then|please|just|while|also)\b)+$/g,"").replace(/(?:\s*,\s*)+/g," , ");
+  if(!rest.replace(/\b(?:please|pls|thanks|thank you|cheers|mate|can|could|would|should|you|i|i'd|i'll|we|want|like|need|rather|prefer|to|no|yes|ok|okay|oh|wait|actually|hey|hi|so|just|only|and|but|or|it|them|instead|still|let's|lets|think)\b|[^a-z0-9]/g,""))
+    return answer(`OK, ${left}${only?` To take off the rest, say "remove everything except the ${named}".`:""}`);
+  // Kept extras are put to one side while the rest is read, so it can't take them off or say it has.
+  const ids=parts.map(x=>x.id).filter(Boolean), names=parts.flatMap(x=>x.names), kept=had.filter(i=>names.includes(i.name)), c=car(), full=state.mods;
+  let next;
+  try{
+    if(kept.length){const others=had.filter(i=>!kept.includes(i)); state.mods={...mods}; if(others.length) state.mods.custom={...mods.custom,items:others}; else delete state.mods.custom;}
+    next=planParts(rest);
+  } finally{state.mods=full;}
+  if(next.switchCar&&next.switchCar!==state.car) return answer("Switching car starts a fresh build without your parts, so I haven't changed anything. Ask for the other car on its own to switch.");
+  if(next.reset) return answer(`I wasn't sure whether to clear the car, so I haven't changed anything. To take off the rest, say "remove everything except the ${named}".`);
+  if(/^Just say it simply/.test(next.reply)) return answer(`OK, ${left}`);
+  // A build ("full track build but keep the wheels") can't change a part that was left alone, and nor can anything after "don't
+  // change it". "Keep the spoiler but add a bigger wing" asks for a new one, so that's read as before.
+  const clash=next.apply.filter(a=>ids.includes(a.id));
+  if(clash.length&&!firm&&next.apply.filter(a=>a.id!=="custom").length<4) return null;
+  let reply=next.reply;
+  for(const a of clash){
+    const label=modLabel(a.id,sanitize(a.id,a.params,c)).toLowerCase();
+    reply=reply.replace(", "+label,"").replace(label+", ","").replace(`Fitted: ${label}.`,"");
+    if(a.id==="tune") reply=reply.replace("Remember to tell your insurer about any power upgrade.","");
+    if(a.id==="drop") reply=reply.replace(/(?:Raise it up|Watch out) for speed bumps\./,"");
+  }
+  const apply=next.apply.filter(a=>!ids.includes(a.id)); let remove=next.remove.filter(id=>!ids.includes(id));
+  if(kept.length){
+    // Back in the order they were in, with anything new at the end.
+    const cu=apply.find(a=>a.id==="custom");
+    if(cu||remove.includes("custom")){
+      const now=cu?(cu.params.items||[]).filter(i=>!names.includes(i.name)):[];
+      const items=[...had.filter(i=>kept.includes(i)||now.some(x=>x.name===i.name)).map(i=>kept.includes(i)?i:now.find(x=>x.name===i.name)),...now.filter(x=>!had.some(i=>i.name===x.name))];
+      remove=remove.filter(id=>id!=="custom");
+      if(cu) cu.params={...cu.params,items}; else apply.push({id:"custom",params:{...mods.custom,items}});
+    }
+  }
+  return {...next,apply,remove,reply:(reply.replace(/\s+/g," ").trim()+" "+left).trim()};
+}
 /* A bit more or less of what's already fitted (Car #332): "another 10mm", "go lower", "bigger wheels". */
 const MORE_MM_RE=/\b(?:another|an? (?:extra|further|additional)|extra|a further|further|additional)\s+(\d{1,2})\s*mm\b(?!\s*(?:wheel\s+)?spacers?)|\b(\d{1,2})\s*mm\s+(?:more|further|extra)\b(?!\s*(?:wheel\s+)?spacers?)/;
 const MORE_INCH_RE=/\b(?:another|an? (?:extra|further)|a further)\s+(?:(half) an? |(one|1)\s+)?inch\b(?!\s+(?:bigger|smaller|wheels?|rims?|alloys?))/;
@@ -318,6 +424,7 @@ const WHEEL_STEP_RE=new RegExp(String.raw`\b(bigger|larger|smaller)\s+${SIZE_GAP
 function planParts(text){
   const keeping=keepPlan(text); if(keeping) return keeping;
   const dont=dontPlan(text); if(dont) return dont;
+  const leave=leavePlan(text); if(leave) return leave;
   let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
