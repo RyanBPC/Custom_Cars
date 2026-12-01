@@ -246,8 +246,65 @@ function keepPlan(text){
   }
   return {reply,switchCar:null,reset:false,apply,remove,notes:{}};
 }
+/* "Don't remove the wheels", "don't reset it" (Car #327): a don't / do not / never in front of a removal or reset means no change
+   for that bit. It's taken out and the rest of the message is read as usual. If the rest would still clear the car, nothing changes
+   and the chat asks. "Why don't you remove it", "don't just remove the wheels" and "I don't want the wheels" aren't read this way. */
+const DONT=String.raw`(?<!\bwhy (?:do |did )?(?:you |we |i )?)\b(?:(?:don'?t|do not|never|not)(?: ever)?(?: (?:(?:want|need|have|mean|wish|ask|like)(?: (?:you|it|us|me))? to|(?:want|like) you))?|didn'?t (?:want|ask|mean|say)(?: you)? to)\s+`;
+const DONT_CAR=String.raw`(?:it(?: all)?|this|everything|all of it|the lot|(?:the |my )?(?:whole )?(?:car|build))`;
+const DONT_RESET_RE=new RegExp(DONT+String.raw`(?:reset(?:ting)?(?: ${DONT_CAR})?|start(?:ing)? (?:again|over)|(?:(?:go|put|take|set|bring|turn|change)(?: ${DONT_CAR})? )?${KEEP_STD}|make (?:it|the car|my car) (?:standard|stock|original|normal|factory)(?: again)?|undo ${DONT_CAR})(?![a-z-])`,"g");
+const DONT_OFF_RE=new RegExp(DONT+String.raw`(?:(?:remove|removing|take off|taking off|get rid of|getting rid of|ditch|lose|bin|scrap|clear|delete|strip(?: off)?|undo|wipe)\s+([^,.;!?]+)|take\s+((?:(?!\b(?:off|and|but)\b)[^,.;!?])+?)\s+off(?![a-z]))`);
+// Where the part being left on ends: at a new request, or at a reason ("because I like them"), which is dropped.
+const DONT_ASK=String.raw`(?:(?:just|then|also|please|instead|can you|could you|i want to|i want|i'd like)\s+)*(?:add|fit|put|make|give|install|change|swap|replace|remove|take|get|paint (?:it|the|my)|wrap (?:it|the|my)|tint (?:it|the|my)|lower|drop it|slam|keep|leave|reset|start (?:again|over)|lose|ditch|don'?t|do not|never|i want|i'd like)\b`;
+const DONT_WHY=String.raw`(?:because|cos|cause|as|since|until|till|unless|yet|if|when)`;
+function dontPlan(text){
+  let t=paintNames(fixTypos(wheelBrands(String(text).toLowerCase().replace(/[’]/g,"'")))).replace(/\s+/g," ").trim();
+  if(!/\b(?:don'?t|didn'?t|not|never)\b/.test(t)) return null;
+  const had=((state.mods||{}).custom&&state.mods.custom.items)||[], parts=[];
+  let whole=false, hit=false;
+  t=t.replace(DONT_RESET_RE,()=>{hit=whole=true; return " , ";});
+  // A bare part name carries on the list ("the wheels and spoiler"); anything with a colour, size or "add" is a new request.
+  const named=s=>{const w=s.replace(/^(?:(?:the|my|its|those|these|that)\s+)+/,"").trim();
+    return Object.values(KEEP_MODS).some(x=>new RegExp(`^(?:${x})$`).test(w))||had.some(i=>i.name.toLowerCase()===w)
+      ||(w!==s&&w.split(" ").length<4&&!/\b(?:can|should|is|are|needs?|off|go|too)\b/.test(w));};
+  for(let m;(m=t.match(DONT_OFF_RE));){
+    hit=true;
+    let after=t.slice(m.index+m[0].length), obj=m[2]||"";
+    if(!obj){
+      const cut=m[1].match(new RegExp(String.raw`^(.*?)(?=\s+(?:and|or|nor|but|then|just|only|instead|${DONT_WHY})\b|\s*[&+]|\s+${DONT_ASK}|$)(.*)$`));
+      obj=cut[1]; after=cut[2]+after;
+    }
+    const list=[obj];
+    for(let n;(n=after.match(/^\s*(?:,\s*(?:and|or|nor)\b|,|\band\b|\bor\b|\bnor\b|&|\+)\s*((?:(?!\b(?:and|or|nor|but|then|because|just)\b)[^,.;!?&+])+)/));){
+      const seg=n[1].trim().replace(/\s+(?:please|pls|thanks|yet)$/,"");
+      if(new RegExp("^"+DONT_ASK).test(seg)||!named(seg)) break;
+      list.push(seg); after=after.slice(n[0].length);
+    }
+    after=after.replace(new RegExp(String.raw`^\s*${DONT_WHY}\b(?:(?!\b(?:and|but|then|just)\s+${DONT_ASK})[^,.;!?])*`),"");
+    // "Don't remove everything, just the wheels" asks for the wheels to come off.
+    after=after.replace(/^[\s,.;]*(?:but\s+)?(?:just|only)\s+(?=(?:the|my)\s+[a-z -]+$)/," , remove ");
+    for(const raw of list){
+      const p=raw.replace(/(?:\s+(?:please|pls|thanks|mate|yet|off|from (?:it|the car|my car)))+$/,"").trim();
+      if(new RegExp(`^(?:${DONT_CAR}|${KEEP_ALL}|all|anything|them|any(?: (?:parts|mods))?)$`).test(p)) whole=true;
+      else if(p&&!parts.includes(p)) parts.push(p);
+    }
+    // "... and make them black" is about the part just named.
+    if(list.length===1&&/^(?:the|my|its)\s+[a-z ]+$/.test(obj)) after=after.replace(/\b(make|paint|change) them\b/,"$1 "+obj);
+    t=t.slice(0,m.index)+" , "+after;
+  }
+  if(!hit) return null;
+  const answer=reply=>({reply,switchCar:null,reset:false,apply:[],remove:[],notes:{}});
+  const left=parts.length?`OK, I haven't taken off ${parts.length>1?parts.slice(0,-1).join(", ")+" or "+parts[parts.length-1]:parts[0]}.`:"OK, I haven't taken anything off.";
+  const rest=t.replace(/^(?:[\s,.;!?]|\b(?:and|but|then|please)\b)+|(?:[\s,.;!?]|\b(?:and|but|then|please|just)\b)+$/g,"").replace(/(?:\s*,\s*)+/g," , ");
+  if(!rest.replace(/\b(?:please|pls|thanks|thank you|cheers|mate|can|could|would|you|i|i'd|we|rather|no|yes|ok|okay|oh|wait|actually|hey|hi|so|just|and|but|or|to|it|them|yet|instead)\b|[^a-z0-9]/g,"")) return answer(left);
+  const next=planParts(rest);
+  if(next.reset) return answer(`I wasn't sure whether to clear the car, so I haven't changed anything. ${parts.length?`To take off the rest, say "remove everything except ${parts.join(" and ")}".`:'Say "back to standard" on its own to clear it.'}`);
+  if(next.switchCar&&next.switchCar!==state.car) return answer("Switching car starts a fresh build without your parts, so I haven't changed anything. Ask for the other car on its own to switch.");
+  if(/^Just say it simply/.test(next.reply)) return answer(left);
+  return {...next,reply:parts.length?next.reply+" "+left.replace(/^OK, /,""):next.reply};
+}
 function planParts(text){
   const keeping=keepPlan(text); if(keeping) return keeping;
+  const dont=dontPlan(text); if(dont) return dont;
   let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
