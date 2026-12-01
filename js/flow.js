@@ -383,8 +383,9 @@ function renderSaved() {
     : `${n} AI picture${one ? "" : "s"} you added in step 4 ${one ? "is" : "are"} still saved in this browser${myPhoto ? `, but ${one ? "isn't" : "aren't"} matched to this photo` : ""}. ${one ? "It" : "They"} may show your car and number plate.`;
   el("myPhotoSaved").querySelector("[data-forget]").textContent = one ? "Delete this AI picture" : `Delete these ${n} AI pictures`;
 }
-function myPrompt(c) {
-  return photoPrompt(c, state.mods, "photo", { ownPhoto: true }).replace(/^Edit this photo of a /, "Edit this photo of my own ") + "\nIt's a real photo, so keep my car's own details, the number plate area and the surroundings exactly as they are.";
+// old: the wording before Website #348-#350, only for finding pictures saved under it.
+function myPrompt(c, old) {
+  return photoPrompt(c, state.mods, "photo", { ownPhoto: true, old }).replace(/^Edit this photo of a /, "Edit this photo of my own ") + "\nIt's a real photo, so keep my car's own details, the number plate area and the surroundings exactly as they are.";
 }
 function renderMyRender() {
   renderSaved();
@@ -395,25 +396,40 @@ function renderMyRender() {
       <div class="actions"><button type="button" class="btn primary" data-go="flowCar">Add a photo</button><button type="button" class="btn" data-go3d>Make a photo from 3D</button></div></div>`;
     return;
   }
-  if (!photoParts(state.mods).length) {
-    box.innerHTML = `<div class="myrender-empty"><p><b>Add a part you can see first</b> (wheels, a colour, a drop, a spoiler…) in step 2. Engine parts don't change the look.</p></div>`;
+  const prompt = myPrompt(c), key = photoPrefix() + c.id + "|" + prompt;
+  // This build's picture: under this wording, then the old one. Pictures from before photo ids have no prefix.
+  const names = [prompt, myPrompt(c, true)].map(p => c.id + "|" + p);
+  const places = [...names.map(n => photoPrefix() + n), ...(myPhoto.id ? [] : names)];
+  const shown = places.find(k => results[k]) || key, result = results[shown];
+  // With nothing to change there's no instruction to send, but a picture saved under the old wording still shows.
+  const canMake = photoParts(state.mods, { ownPhoto: true }).length > 0;
+  if (!canMake && !result) {
+    box.innerHTML = `<div class="myrender-empty"><p><b>Add a part you can see first</b> (wheels, a colour, a drop, a spoiler…) in step 2. Engine parts don't change the look, and this picture keeps your own number plates.</p></div>`;
     return;
   }
-  const prompt = myPrompt(c), oldKey = c.id + "|" + prompt, key = photoPrefix() + oldKey;
-  const shown = results[key] || myPhoto.id ? key : oldKey, result = results[shown];
   box.innerHTML = `
     <div class="myrender-compare${result ? "" : " solo"}">
       <figure><img src="${myPhoto.url}" alt="Your car now"><figcaption>Now</figcaption></figure>
       ${result ? `<figure><img src="${result}" alt="Your car with your build (AI impression)"><figcaption>With your build · AI impression</figcaption></figure>` : ""}
     </div>
-    <ol class="myrender-steps">
+    ${canMake ? `<ol class="myrender-steps">
       <li><a class="btn sm" download="my-car.jpg" href="${myPhoto.url}">Download your photo</a></li>
       <li><button type="button" class="btn sm" data-copy>Copy the AI instruction</button> <span class="muted small" data-copied hidden>Copied</span></li>
       <li><a class="btn sm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini ↗</a> Attach your photo, paste the instruction and send.</li>
       <li><button type="button" class="btn sm primary" data-pick>${result ? "Replace the result" : "Add the result"}</button>${result ? ` <button type="button" class="btn sm ghost" data-drop>Remove this picture</button>` : ""}<input type="file" accept="image/png,image/jpeg,image/webp" hidden tabindex="-1" aria-hidden="true"> Download Gemini's picture and choose it here.</li>
     </ol>
-    <details><summary>See the instruction</summary><textarea readonly rows="9"></textarea></details>
-    <p class="muted small" data-msg aria-live="polite">${result ? "Change your build and the steps start again for the new look. This build's picture stays saved." : "Free. Gemini makes the picture; it's an AI impression, so details may differ from real parts."}</p>`;
+    <details><summary>See the instruction</summary><textarea readonly rows="9"></textarea></details>`
+      : `<div class="actions"><button type="button" class="btn sm ghost" data-drop>Remove this picture</button></div>`}
+    <p class="muted small" data-msg aria-live="polite">${!canMake ? "You added this picture for this build before. To make a new one, add a part you can see in step 2." : result ? "Change your build and the steps start again for the new look. This build's picture stays saved." : "Free. Gemini makes the picture; it's an AI impression, so details may differ from real parts."}</p>`;
+  box.querySelector("[data-drop]")?.addEventListener("click", () => {
+    if (!forgetResults([shown])) { box.querySelector("[data-msg]").textContent = "This browser couldn't delete the picture. Please try again."; return; }
+    const older = places.some(k => results[k]);
+    renderMyRender();
+    const m = box.querySelector("[data-msg]");
+    if (m) m.textContent = older ? "Picture removed. This is an older picture you added for this build." : "Picture removed. Your photo and build are unchanged.";
+    const next = box.querySelector("[data-pick]") || box.querySelector("button"); if (next) next.focus();
+  });
+  if (!canMake) return;
   box.querySelector("textarea").value = prompt;
   box.querySelector("[data-copy]").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(prompt); } catch (e) { const t = box.querySelector("textarea"); box.querySelector("details").open = true; t.select(); document.execCommand("copy"); }
@@ -421,12 +437,6 @@ function renderMyRender() {
   });
   const file = box.querySelector("input[type=file]");
   box.querySelector("[data-pick]").addEventListener("click", () => file.click());
-  box.querySelector("[data-drop]")?.addEventListener("click", () => {
-    if (!forgetResults([shown])) { box.querySelector("[data-msg]").textContent = "This browser couldn't delete the picture. Please try again."; return; }
-    renderMyRender();
-    box.querySelector("[data-msg]").textContent = "Picture removed. Your photo and build are unchanged.";
-    box.querySelector("[data-pick]").focus();
-  });
   file.addEventListener("change", async () => {
     const f = file.files[0]; if (!f) return;
     let pic;

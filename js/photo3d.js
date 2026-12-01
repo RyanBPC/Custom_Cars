@@ -19,7 +19,7 @@ const SEAT_NAMES = { driver: "driver's seat", passenger: "front passenger seat",
 function photo3dPrompt(c, envName, mode, seat) {
   const extra = notShownParts();
   if (seat) {
-    const fitted = state.mods.custom ? state.mods.custom.items.map(i => (i.text || i.name.toLowerCase()).replace(/,? visible through the windows/, "")) : [];
+    const fitted = state.mods.custom ? state.mods.custom.items.map(i => photoColours(i.text || i.name.toLowerCase()).replace(/,? visible through the windows/, "")) : [];
     return [
       `This image is a 3D render of the inside of a ${c.make} ${c.model} (UK right-hand drive), seen from the ${SEAT_NAMES[seat]}. Turn it into a photorealistic photograph taken from that seat with a real camera.`,
       "Keep exactly the same: the camera position and angle, framing, dashboard layout, steering wheel on the right, seats, door cards and every visible part. Do not add, remove or redesign any part, screen, button or badge.",

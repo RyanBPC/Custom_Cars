@@ -16,14 +16,38 @@ const PHOTO_HIDDEN_EXTRAS = ["Sound system upgrade", "Short shifter", "Dash cam"
   "LED ambient interior lighting", "Strut brace", "Limited slip diff", "Uprated anti-roll bars", "Oil catch can", "Oil cooler",
   "Lightweight flywheel", "Uprated clutch", "Space saver spare wheel", "LED number plate bulbs", "LED interior bulbs",
   "Private number plate", "Styled number plates"];
+// Left out since Website #349. A separate list, as the wording before then (opts.old) still has them.
+const PHOTO_HIDDEN_EXTRAS_349 = ["Loud horn", "Fire extinguisher", "Boost gauge", "Shift lights", "Alloy pedal covers", "Floor mats"];
+// Your own photo (Build step 4) keeps its real plates.
+const PHOTO_PLATE_DELETES = ["Front plate delete", "Rear plate delete"];
 // Visible extras whose catalogue entry has no photo wording.
 const PHOTO_EXTRA_TEXT = {
   "Windscreen sun strip": "a dark tinted sun strip across the top of the windscreen",
   "Custom graphic wrap": "a custom printed graphic wrap"
 };
+// Picture-only wording for extras whose catalogue entry has prices and advice (Website #349).
+const PHOTO_EXTRA_TEXT_349 = {
+  "Drilled and grooved discs": "drilled and grooved front brake discs",
+  "Steel wheels": "a set of plain steel wheels (steelies)"
+};
+
+// Your own colour is kept in a part's text as "custom-12ab9f" (the 3D car reads it there); the AI needs the real colour.
+const photoColours = t => t.replace(/custom-([0-9a-f]{6})\b/gi, "custom colour #$1");
+
+// The extras' lines. opts.ownPhoto: Build step 4. opts.old: the wording before Website #348-#350, which step 4
+// only uses to find pictures saved under it, so don't change what it gives.
+function photoExtrasText(items, opts) {
+  const { old, ownPhoto } = opts || {};
+  if (old) return items.filter(i => !PHOTO_HIDDEN_EXTRAS.includes(i.name))
+    .map(i => PHOTO_EXTRA_TEXT[i.name] || i.text || i.name.toLowerCase()).join("; ");
+  const hidden = [...PHOTO_HIDDEN_EXTRAS, ...PHOTO_HIDDEN_EXTRAS_349, ...(ownPhoto ? PHOTO_PLATE_DELETES : [])];
+  const text = { ...PHOTO_EXTRA_TEXT, ...PHOTO_EXTRA_TEXT_349 };
+  return items.filter(i => !hidden.includes(i.name))
+    .map(i => photoColours((Object.hasOwn(text, i.name) && text[i.name]) || i.text || i.name.toLowerCase())).join("; ");
+}
 
 // How each part should look in a photo. Parts with no visible change (remap, intake) return "".
-function photoPartText(id, p) {
+function photoPartText(id, p, opts) {
   switch (id) {
     case "wheels": return `${p.size}-inch ${p.finish} ${p.style.replace("-", " ")} alloy wheels with low-profile performance tyres`;
     case "drop": return p.air?`on air suspension, aired out so the tyres tuck just under the wheel arches and the body sits very low`:`lowered by about ${p.mm}mm on ${p.springs?"lowering springs":"coilovers"}, so the gap between tyre and wheel arch is much smaller`;
@@ -36,16 +60,15 @@ function photoPartText(id, p) {
     case "tint": return `dark tint on the rear windows only, letting through ${p.vlt}% of light (front windows stay clear, as UK law requires)`;
     case "lights": return "lightly smoked headlight and tail-light lenses";
     case "exhaust": return "a sports exhaust with larger polished tailpipes";
-    case "custom": return p.items.filter(i => !PHOTO_HIDDEN_EXTRAS.includes(i.name))
-      .map(i => PHOTO_EXTRA_TEXT[i.name] || i.text || i.name.toLowerCase()).join("; ");
+    case "custom": return photoExtrasText(p.items, opts);
     default: return "";
   }
 }
 
-function photoParts(mods) {
+function photoParts(mods, opts) {
   return Object.keys(mods || {})
     .sort((a, b) => MODS[a].order - MODS[b].order)
-    .map(id => photoPartText(id, mods[id]))
+    .map(id => photoPartText(id, mods[id], opts))
     .filter(Boolean);
 }
 
@@ -61,10 +84,12 @@ function photoPlateLine(c, opts) {
 
 function photoPrompt(c, mods, envId, opts) {
   const env = ENVIRONMENTS.find(e => e.id === envId) || ENVIRONMENTS[0];
-  const parts = photoParts(mods), plate = photoPlateLine(c, opts);
+  const parts = photoParts(mods, opts), plate = photoPlateLine(c, opts);
   return [
     `Edit this photo of a ${c.make} ${c.model} (${c.gen}), a UK right-hand-drive car.`,
-    "Keep the car itself exactly the same: same body shape, proportions, badges, grille, lights, camera angle and right-hand drive.",
+    opts && opts.old
+      ? "Keep the car itself exactly the same: same body shape, proportions, badges, grille, lights, camera angle and right-hand drive."
+      : "Keep everything about the car the same, including its body shape, proportions, badges, grille and lights, except where a modification listed below changes it. Always keep the same camera angle and right-hand drive.",
     "Apply only these modifications:",
     ...parts.map(t => "- " + t),
     env.text || "Keep the background, lighting and camera angle exactly as they are.",
