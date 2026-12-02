@@ -1204,6 +1204,16 @@ function worthReply(low){
    "better mpg", "more economical": a plain answer, nothing fitted. */
 const COMFORT_Q=/\b(?:soft(?:er)?|comf(?:ier|y)|(?:more )?comfortable|smoother|plush(?:er)?|less (?:harsh|firm|stiff|bumpy|crashy))(?: \w+)? (?:ride|suspension|setup|springs|dampers|shocks)\b|\bmake (?:it|the car|my car|her) (?:softer|comfier|comfy|more comfortable|smoother|plusher|less (?:harsh|firm|stiff|bumpy))\b|\b(?:quieter|smoother|better|nicer|comfier|softer|plusher) ride\b|\bride (?:comfort|quality)\b|\b(?:too|very|really|so) (?:harsh|stiff|firm|bumpy|crashy)\b/;
 const MPG_Q=/\bmpg\b|\b(?:fuel |petrol )?econom(?:y|ical)\b|\bfuel (?:efficien\w*|saving)\b|\b(?:use|uses|using|burn|burns) less (?:fuel|petrol|diesel)\b|\bsave (?:on )?(?:fuel|petrol)\b/;
+/* "What tyres does it have", "what size tyres", "tyre size?": the size for the wheels on the car now, nothing fitted (Car #285).
+   "add track tyres", "stretched tyres", "low profile tyres" and "what tyres should I get" are not this. */
+const TYRE_Q=/\b(?:what|which|whats|what['’]s)\s+(?:size\s+(?:of\s+)?)?(?:tyres?|tires?)(?:\s+size)?\b(?!\s+(?:should|would|do you|are best|is best|to get|to buy|for|brands?|pressures?|psi|tread))|\b(?:what|which)\s+(?:size|sizes)\s+(?:(?:are|is)\s+)?(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\b(?!\s+(?:for|on|with))|^\s*(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\s+sizes?\s*(?:\?|$|please|pls)|\bhow (?:big|wide|tall) are (?:the|its|my) (?:tyres?|tires?)\b/;
+function tyreReply(){
+  const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wheels, size=w&&w.size?w.size:car.wheel;
+  const say=t=>Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t, now=tyreFor(car,size), std=tyreFor(car,car.wheel);
+  const r=size!==car.wheel?`On your ${size}″ wheels the ${car.model} runs ${say(now)} tyres. The standard ${car.wheel}″ wheels use ${say(std)}.`
+    :`On its standard ${size}″ wheels the ${car.model} runs ${say(now)} tyres.`;
+  return {reply:r+` Bigger wheels need lower, thinner tyres, so the size changes if you change the wheels. Nothing has been changed.`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function comfortReply(low){
   const car=CARS.find(x=>x.id===state.car), mods=state.mods||{}, d=mods.drop, w=mods.wheels;
   const none={switchCar:null,reset:false,apply:[],remove:[],notes:{}};
@@ -1384,6 +1394,7 @@ function localPlan(text){
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
+  if(TYRE_Q.test(low)&&!PRICE_Q.test(low)) return tyreReply();
   if(VALUE_Q.test(low)&&!VALUE_NOT.test(low)) return {reply:VALUE_REPLY,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   if((COMFORT_Q.test(low)||MPG_Q.test(low))&&!PRICE_Q.test(low)) return comfortReply(low);
   {const c=colourAskReply(low); if(c) return c;}
