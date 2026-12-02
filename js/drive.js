@@ -183,32 +183,43 @@ function driveLoop(now){
   // Website #151: standing still with the engine off nothing moves, so draw the road once (first frame,
   // after a resize or coming back on screen) and skip the physics and redraws until the engine starts.
   if(!drv.running&&drv.v===0){window.dialTo?.(0);drv.last=now;if(drv.dirty!==false){drv.dirty=false;drawRoad();}requestAnimationFrame(driveLoop);return;}
-  const dt=Math.min(.05,(now-(drv.last||now))/1000); drv.last=now;
+  // Website #340: a slow frame is split into small physics steps (at most 1/60s each, like the tuning in
+  // driveCal), and a long freeze counts for at most 0.25s. The run is timed by those same physics seconds,
+  // not the wall clock, so 0-62, 30-70 and the quarter mile read the same at 60 or 10 frames a second.
+  const total=Math.min(.25,Math.max(0,(now-(drv.last||now))/1000)); drv.last=now;
+  const n=Math.max(1,Math.ceil(total*60-.01)), dt=total/n;
   const c=car(), p=perf(c,dMods()), m=p.kg+80, cal=driveBuildCal(c,dMods());
   const red=c.redline, P=p.hp*745.7*.8*cal.k;
+  let mph=drv.v*2.237;
   if(drv.running){
-    if(drv.thr&&drv.t0===null&&drv.v<.5){drv.t0=now;drv.done=false;drv.r={};drv.m=0;drv.t30=null;$("runResult").textContent="";}
-    if(driveStep(drv,c,P,m,cal,drv.thr,dt)) c.box==="dsg"?engine.burst(.035,1100,.06):engine.burst(.05,900,.05); // DSG: shorter, sharper pop
-    engine.set(drv.rpm,drv.thr&&drv.shift<=0?1:0);
-    const mph=drv.v*2.237;
-    if(drv.t0!==null&&!drv.done&&mph>=62){drv.done=true;const t=(now-drv.t0)/1000;drv.r.t62=t;showRun(c);drv.times[dMode]=t;showTimes();}
-    // Car #153: real metres since the start (drv.dist is scaled for drawing), the 30-70 split and the quarter mile (402 m).
-    if(drv.t0!==null){
-      const el=(now-drv.t0)/1000, r=drv.r; let nu=false; drv.m+=drv.v*dt;
-      if(drv.t30==null&&mph>=30) drv.t30=el;
-      if(r.a==null&&drv.t30!=null&&mph>=70){r.a=el-drv.t30;nu=true;}
-      if(r.q==null&&drv.m>=402.3){r.q=el;nu=true;}
-      if(nu){const k=drv.more[dMode]||(drv.more[dMode]={}); if(r.a!=null) k.a=r.a; if(r.q!=null) k.q=r.q; if(r.t62!=null) showRun(c); showTimes();}
+    let shifted=false;
+    for(let i=0;i<n;i++){
+      if(drv.thr&&drv.t0===null&&drv.v<.5){drv.t0=0;drv.el=0;drv.done=false;drv.r={};drv.m=0;drv.t30=null;$("runResult").textContent="";}
+      if(driveStep(drv,c,P,m,cal,drv.thr,dt)) shifted=true;
+      mph=drv.v*2.237;
+      if(drv.t0!==null){
+        drv.el+=dt;
+        const el=drv.el;
+        if(!drv.done&&mph>=62){drv.done=true;drv.r.t62=el;showRun(c);drv.times[dMode]=el;showTimes();}
+        // Car #153: real metres since the start (drv.dist is scaled for drawing), the 30-70 split and the quarter mile (402 m).
+        const r=drv.r; let nu=false; drv.m+=drv.v*dt;
+        if(drv.t30==null&&mph>=30) drv.t30=el;
+        if(r.a==null&&drv.t30!=null&&mph>=70){r.a=el-drv.t30;nu=true;}
+        if(r.q==null&&drv.m>=402.3){r.q=el;nu=true;}
+        if(nu){const k=drv.more[dMode]||(drv.more[dMode]={}); if(r.a!=null) k.a=r.a; if(r.q!=null) k.q=r.q; if(r.t62!=null) showRun(c); showTimes();}
+      }
+      if(drv.v<.3&&!drv.thr) drv.t0=null;
     }
-    if(drv.v<.3&&!drv.thr) drv.t0=null;
+    if(shifted) c.box==="dsg"?engine.burst(.035,1100,.06):engine.burst(.05,900,.05); // DSG: shorter, sharper pop
+    engine.set(drv.rpm,drv.thr&&drv.shift<=0?1:0);
     $("mph").textContent=Math.round(mph);$("gear").textContent=drv.v<.2&&!drv.thr?"N":drv.gear;$("rpmTxt").textContent=Math.round(drv.rpm/50)*50;window.dialTo?.(drv.rpm);
   }else{
     // Engine off while moving: the revs drop to nothing and the car rolls to a stop (it used to keep its speed for ever).
-    drv.v=Math.max(0,drv.v-7*dt);drv.rpm=0;drv.t0=null;if(drv.v===0)drv.gear=1;
+    drv.v=Math.max(0,drv.v-7*total);drv.rpm=0;drv.t0=null;if(drv.v===0)drv.gear=1;
     $("mph").textContent=Math.round(drv.v*2.237);$("gear").textContent="N";$("rpmTxt").textContent=0;window.dialTo?.(0);
   }
-  drv.dist+=drv.v*dt*.06;
-  drv.wheelA=(drv.wheelA+drv.v*dt/0.33*57.3)%360;
+  drv.dist+=drv.v*total*.06;
+  drv.wheelA=(drv.wheelA+drv.v*total/0.33*57.3)%360;
   document.querySelectorAll("#driveCar .spin").forEach(g=>g.setAttribute("transform",`rotate(${drv.wheelA.toFixed(1)} ${g.dataset.cx} ${g.dataset.cy})`));
   document.querySelectorAll("#driveCar .wheel3d").forEach(w=>{w.style.transform=`rotate(${drv.wheelA.toFixed(1)}deg)`;});
   drawRoad();
