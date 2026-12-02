@@ -65,10 +65,13 @@ function showTimes(){
 }
 /* The current run's result: 0-62 first, then 30-70 and the quarter mile as they are reached (all virtual). */
 function showRun(c){
-  const r=drv.r; if(r.t62==null){$("runResult").textContent="";return;}
+  const r=drv.r, lift="Stop, then hold the throttle down to try again.";
+  // Website #341: letting go part-way through a run ends its timing; say so rather than show a spoiled time.
+  if(r.t62==null){$("runResult").textContent=r.lift?"You let go, so this run isn't timed. "+lift:"";return;}
   let h=`Virtual 0–62 mph: <b class="mono">${r.t62.toFixed(2)}s</b> <span class="muted">(${dMode==="build"?"your build; estimated":"stock; manufacturer claims"} ${perf(c,dMods()).t62.toFixed(1)}s)</span>`;
   const x=[]; if(r.a!=null) x.push(`30–70: <b class="mono">${r.a.toFixed(1)}s</b>`); if(r.q!=null) x.push(`Quarter mile: <b class="mono">${r.q.toFixed(1)}s</b>`);
-  if(x.length) h+=`<br><span class="muted">Virtual</span> ${x.join(" · ")}`; else h+=`<br><span class="muted">Keep the throttle down for 30–70 and the quarter mile</span>`;
+  if(x.length) h+=`<br><span class="muted">Virtual</span> ${x.join(" · ")}`; else if(!r.lift) h+=`<br><span class="muted">Keep the throttle down for 30–70 and the quarter mile</span>`;
+  if(r.lift&&(r.a==null||r.q==null)) h+=`<br><span class="muted">You let go, so ${r.a==null&&r.q==null?"30–70 and the quarter mile weren't":r.a==null?"30–70 wasn't":"the quarter mile wasn't"} timed. ${lift}</span>`;
   $("runResult").innerHTML=h;
 }
 function setDMode(m){dMode=m;$("dStock").setAttribute("aria-pressed",m==="stock");$("dBuild").setAttribute("aria-pressed",m==="build");refreshDriveCar();resetRun();}
@@ -208,6 +211,9 @@ function driveLoop(now){
         if(r.q==null&&drv.m>=402.3){r.q=el;nu=true;}
         if(nu){const k=drv.more[dMode]||(drv.more[dMode]={}); if(r.a!=null) k.a=r.a; if(r.q!=null) k.q=r.q; if(r.t62!=null) showRun(c); showTimes();}
       }
+      // Website #341: lifting off before every time is in ends this run's timing (times already saved stay);
+      // a new run only starts from a standstill, so a part-throttle run can't be compared as a clean one.
+      if(drv.t0!==null&&!drv.thr&&drv.v>=.5&&(drv.r.t62==null||drv.r.a==null||drv.r.q==null)){drv.t0=null;drv.r.lift=true;showRun(c);}
       if(drv.v<.3&&!drv.thr) drv.t0=null;
     }
     if(shifted) c.box==="dsg"?engine.burst(.035,1100,.06):engine.burst(.05,900,.05); // DSG: shorter, sharper pop
