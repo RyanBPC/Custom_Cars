@@ -1207,6 +1207,21 @@ const MPG_Q=/\bmpg\b|\b(?:fuel |petrol )?econom(?:y|ical)\b|\bfuel (?:efficien\w
 /* "What tyres does it have", "what size tyres", "tyre size?": the size for the wheels on the car now, nothing fitted (Car #285).
    "add track tyres", "stretched tyres", "low profile tyres" and "what tyres should I get" are not this. */
 const TYRE_Q=/\b(?:what|which|whats|what['’]s)\s+(?:size\s+(?:of\s+)?)?(?:tyres?|tires?)(?:\s+size)?\b(?!\s+(?:should|would|do you|are best|is best|to get|to buy|for|brands?|pressures?|psi|tread))|\b(?:what|which)\s+(?:size|sizes)\s+(?:(?:are|is)\s+)?(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\b(?!\s+(?:for|on|with))|^\s*(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\s+sizes?\s*(?:\?|$|please|pls)|\bhow (?:big|wide|tall) are (?:the|its|my) (?:tyres?|tires?)\b/;
+/* "What brakes does it have", "what wheels are on it", "does it have a spoiler": say what's on the car now, fit nothing (Car #353).
+   "give it big brakes", "add a spoiler" and "what wheels should I get" are not this. */
+const PART_W="(?:big |bigger |upgraded |aftermarket |performance |sports? )?(?:brakes?|brake kit|calipers?|callipers?|rims?|wheels?|alloys?|exhausts?|suspension|coilovers?|lowering springs|springs|spoilers?|wings?)";
+const PART_WHO="(?:it|she|the car|my car|this car|the golf|my golf|the fiesta|my fiesta|the bmw|my bmw)";
+const PART_HOLD=`(?:does ${PART_WHO} (?:have|come with|run|use)|has ${PART_WHO} got|do i have|have i got|(?:is|are) (?:on|fitted(?: to| on)?) (?:it|her|there|${PART_WHO}|this|mine)|(?:is|are) (?:it|she) (?:on|running|using)|(?:is|are) fitted)`;
+const PART_Q=new RegExp(String.raw`\b(?:what|which|whats|what['’]s)\s+(?:kind of |sort of |type of |size )?(${PART_W})\s+${PART_HOLD}\b|\b(?:does ${PART_WHO} (?:have|come with)|has ${PART_WHO} got|do i have|have i got|is there|are there)\s+(?:a |an |any |some )?(${PART_W})(?:\s+(?:on (?:it|there|the car|my car)|fitted|already|yet|then))*\s*[?.!]*\s*$`);
+function partQReply(low){
+  const m=low.match(PART_Q), w=(m[1]||m[2]).trim(), car=CARS.find(x=>x.id===state.car), mods=state.mods||{};
+  const id=/brake|cal/.test(w)?"brakes":/rim|wheel|alloy/.test(w)?"wheels":/exhaust/.test(w)?"exhaust":/susp|coil|spring/.test(w)?"drop":"spoiler";
+  const std={brakes:"the standard brakes, no big brake kit",wheels:`its standard ${car.wheel}″ wheels`,exhaust:"the standard exhaust, no aftermarket one",drop:"the standard suspension, not lowered",spoiler:"no aftermarket spoiler, just the standard bodywork"}[id];
+  const tryIt={brakes:"big brakes",wheels:`${Math.min(car.wheel+2,21)} inch wheels`,exhaust:"valved exhaust",drop:"coilovers",spoiler:"lip spoiler"}[id];
+  const on=mods[id], r=on?`Your ${car.model} has ${modLabel(id,on).replace(/^./,c=>c.toLowerCase())}. It's already on, so nothing has been changed.`
+    :`Your ${car.model} has ${std}. Nothing has been changed. Say "${tryIt}" to see it on the car.`;
+  return {reply:r,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function tyreReply(){
   const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wheels, size=w&&w.size?w.size:car.wheel;
   const say=t=>Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t, now=tyreFor(car,size), std=tyreFor(car,car.wheel);
@@ -1395,6 +1410,7 @@ function localPlan(text){
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
   if(TYRE_Q.test(low)&&!PRICE_Q.test(low)) return tyreReply();
+  if(PART_Q.test(low)&&!PRICE_Q.test(low)) return partQReply(low);
   if(VALUE_Q.test(low)&&!VALUE_NOT.test(low)) return {reply:VALUE_REPLY,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   if((COMFORT_Q.test(low)||MPG_Q.test(low))&&!PRICE_Q.test(low)) return comfortReply(low);
   {const c=colourAskReply(low); if(c) return c;}
