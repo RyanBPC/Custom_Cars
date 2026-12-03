@@ -1007,7 +1007,10 @@ function usePlate(e, id) {
     sun.intensity = 0;
     setCarYaw(0);
     if (inside) placeInterior();
-    else { camera.fov = 26; camera.position.set(5.6, 1.6, 6.0); controls.target.set(0, 0.7, 0); controls.update(); camera.updateProjectionMatrix(); }
+    else {
+      camera.fov = 26; camera.position.set(5.6, 1.6, 6.0); controls.target.set(0, 0.7, 0); controls.update(); camera.updateProjectionMatrix();
+      window.dispatchEvent(new Event("viewer3d-camreset")); // back to the front view: home.js turns a build that wanted another angle again
+    }
   }
   requestRender();
 }

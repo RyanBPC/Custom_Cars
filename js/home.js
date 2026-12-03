@@ -112,18 +112,30 @@
     if (b && b.angle != null) aimAt(b.angle);
   }
   // Turns the 3D view so the build's headline parts face you (e.g. the GT wing from behind).
-  // The view may still be starting up, or snap back to its default angle when the setting loads, so check again.
+  // The 3D car may only start loading now (it loads when you point at a card), and the camera snaps back to the
+  // front when a setting finishes loading, so the wanted angle is remembered for a while and applied again each
+  // time the view resets ("viewer3d-camreset"). Turning the car yourself, going inside or opening another build
+  // forgets it, so it never fights you.
+  let wantAngle = null, aimTimer = 0;
+  const forgetAim = () => { wantAngle = null; clearTimeout(aimTimer); };
   function aimAt(deg) {
-    const near = (a, t) => Math.abs(((a - t + 540) % 360) - 180) < 4;
-    let tries = 0;
+    forgetAim();
+    const want = wantAngle = { deg, car: state.car, until: Date.now() + 20000 };
     (function aim() {
+      if (wantAngle !== want || Date.now() > want.until || state.car !== want.car) return;
       const v = window.Viewer3D;
-      if (!v || !v.view() || v.inside()) { if (++tries < 20) setTimeout(aim, 150); return; }
+      if (v && v.inside && v.inside()) { forgetAim(); return; } // you went inside: leave the view alone
+      if (!v || !v.view()) { aimTimer = setTimeout(aim, 200); return; }
       v.setAngle(deg);
-      // One later check: if the camera went back to its default front view, turn it again.
-      setTimeout(() => { if (!near(v.angle(), deg) && near(v.angle(), 43) && !v.inside()) v.setAngle(deg); }, 1500);
     })();
   }
+  addEventListener("viewer3d-camreset", () => {
+    const want = wantAngle; if (!want) return;
+    if (Date.now() > want.until || state.car !== want.car) { forgetAim(); return; } // timed out, or you picked another car
+    setTimeout(() => { const v = window.Viewer3D; if (wantAngle !== want || !v || !v.view()) return; if (v.inside()) forgetAim(); else v.setAngle(want.deg); }, 0);
+  });
+  const view3d = document.getElementById("viewer3d");
+  if (view3d) ["pointerdown", "wheel", "keydown"].forEach(t => view3d.addEventListener(t, forgetAim, { passive: true }));
   ["buildGrid", "popGrid"].forEach(id => { const g = document.getElementById(id); if (g) g.addEventListener("click", e => { const c = e.target.closest("[data-build]"); if (c) openBuild(c.dataset.build, c.dataset.car); }); });
   // "Build yours" keeps whatever you're already building.
   document.getElementById("heroStart").addEventListener("click", () => goTab("build"));
