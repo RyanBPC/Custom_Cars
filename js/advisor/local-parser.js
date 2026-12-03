@@ -1344,7 +1344,9 @@ function practicalReply(low){
 }
 /* "What's on my car", "what have i got", "list my parts", "show my build", "total cost": name the fitted parts, then the total (Car #130). */
 /* "what mods does it have", "what have i done to it": list the build too (Car #355). */
-const FITTED_Q=/\bwhat(?:'s| is|s)? (?:on|fitted (?:to|on)) (?:my|the|this) (?:car|golf|fiesta|bmw|build)\b|\bwhat(?:'s| is|s)? on (?:it|her)(?: now| so far)?\s*\??\s*$|\bwhat (?:have|has) (?:i|it) got\b(?! to\b)|\bwhat (?:mods|parts) (?:have i|do i have|are on|are fitted|has it|is it|does (?:it|she|my car|the car|my build) have)\b|\bwhat (?:have i|has been|did i do|i've) done(?: to (?:it|her|my car|the car|my build|the build))?(?: so far)?\s*\??\s*$|\bwhat(?:'s| is|s| has| have)? (?:been )?fitted\b|\blist (?:my|the|all (?:of )?(?:my|the)) (?:parts|mods|build)\b|\bshow (?:me )?(?:my|the) (?:build|parts|mods)\b|\btotal (?:cost|price)\b(?! (?:of|for) (?!my\b|the build\b|it\b))|\bwhat(?:'s| is|s) the total\b/;
+const FITTED_Q=/\bwhat(?:'s| is|s)? (?:on|fitted (?:to|on)) (?:my|the|this) (?:car|golf|fiesta|bmw|build)\b|\bwhat(?:'s| is|s)? on (?:it|her)(?: now| so far)?\s*\??\s*$|\bwhat (?:have|has) (?:i|it) got\b(?! to\b)|\bwhat (?:mods|parts|upgrades|modifications) (?:have i|do i have|are on|are fitted|has it|is it|does (?:it|she|my car|the car|my build) have)\b|\bwhat (?:did i|have i|i've) (?:fit|fitted|add|added|put on)(?: (?:to|on) (?:it|her|my car|the car|my build))?(?: so far)?\s*\??\s*$|\bwhat(?: have i| has been| did i do| i've|'s been|s been| is been| has been) done(?: to (?:it|her|my car|the car|my build|the build))?(?: so far)?\s*\??\s*$|\bwhat(?:'s| is|s| has| have)? (?:been )?fitted\b|\blist (?:my|the|all (?:of )?(?:my|the)) (?:parts|mods|build)\b|\bshow (?:me )?(?:my|the) (?:build|parts|mods)\b|\btotal (?:cost|price)\b(?! (?:of|for) (?!my\b|the build\b|it\b))|\bwhat(?:'s| is|s) the total\b/;
+/* "is it modded", "is it stock", "has it been modified": a plain yes or no, then the build (Car #357). */
+const MODDED_Q=/^\s*(?:so |and |ok )?(?:is|has) (?:it|she|my car|the car|this car|my build|(?:my|the|this) (?:golf|fiesta|bmw)) (?:still |already |been |got |had )?(?:modded|modified|stock|standard|original|any (?:mods|modifications|upgrades))\s*\??\s*$/;
 /* "how much is insurance", "what insurance group is it", "will mods put my insurance up": the car's UK group and plain tips, nothing fitted (Car #179). */
 const INSURE_Q=/\binsur(?:e|ed|ance|er|ers|ing)\b/;
 const INSURE_ASK=/\bhow much\b|\bgroups?\b|\bgo(?:es)? up\b|\bputs? (?:\w+ ){0,3}up\b|\bcosts?\b|\bprices?\b|\bpricey\b|\bexpensive\b|\bcheap(?:er|est)?\b|\bdear\b|\bpremiums?\b|\bquotes?\b|\braise\b|\bincrease\b|\bhigher\b|\brise\b/;
@@ -1419,6 +1421,8 @@ function localPlan(text){
   const low=" "+paintNames(fixTypos(String(text).toLowerCase()))+" ";
   if(priceAsked&&ADD_IT.test(low)){const asked=priceAsked; priceAsked=null; return planParts(asked);}
   if(FITTED_Q.test(low)) return buildReply();
+  if(MODDED_Q.test(low)){const b=buildReply(), n=partCount(state.mods), stockAsk=/\b(?:stock|standard|original)\b/.test(low);
+    return {...b,reply:(stockAsk?(n?"No, it's been modified. ":"Yes. "):(n?"Yes. ":"No. "))+b.reply};}
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
