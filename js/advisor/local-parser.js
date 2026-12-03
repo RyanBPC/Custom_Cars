@@ -1229,6 +1229,18 @@ function tyreReply(){
     :`On its standard ${size}″ wheels the ${car.model} runs ${say(now)} tyres.`;
   return {reply:r+` Bigger wheels need lower, thinner tyres, so the size changes if you change the wheels. Nothing has been changed.`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
 }
+/* "What engine does it have", "is it manual or auto", "what gearbox is it": say the engine, power and gearbox, fit nothing (Car #354).
+   "what engine should I get", "engine swap" and "what engine mods" are not this. Weight is Car #226. */
+const ENGINE_WHO="(?:it|she|the car|my car|this car|the golf|my golf|the fiesta|my fiesta|the bmw|my bmw)";
+const ENGINE_Q=new RegExp(String.raw`\b(?:what|which|whats|what['’]s)\s+(?:is\s+)?(?:the\s+|its\s+|my\s+)?(?:kind of |sort of |type of |size )?(?:engine|motor|gearbox|transmission)\b(?!\s+(?:should|would|do you|is best|to get|to buy|for|mods?|upgrades?|swaps?|parts?|tunes?|bay|oil|lights?|noise|sounds?|covers?)\b)|\b(?:is|does) ${ENGINE_WHO} (?:a |an |have a |come with a |come in )?(?:manual|auto|automatic|dsg|paddle shift)\b|\bmanual or auto(?:matic)?\b|\bauto(?:matic)? or manual\b|\bhow big is (?:the|its|my) engine\b|\bhow many (?:gears|cylinders)\b`);
+function engineReply(){
+  const car=CARS.find(x=>x.id===state.car), mods=state.mods||{}, x=perf(car,mods), b=perf(car,{});
+  const power=x.hp!==b.hp?`about ${x.hp} bhp with your parts (${b.hp} bhp as standard)`:`${b.hp} bhp and ${b.nm} Nm`;
+  const box=car.gears?`${car.gears}-speed ${car.box==="dsg"?"DSG automatic (a dual-clutch auto with paddles)":car.box==="auto"?"automatic":"manual"}`:"";
+  const drive={FWD:"the front wheels",RWD:"the rear wheels",AWD:"all four wheels"}[car.drive];
+  return {reply:`Your ${car.model} has a ${car.engine}${/petrol|diesel/.test(car.engine)?"":" petrol"} engine making ${power}.`+(box?` The gearbox is ${/^8/.test(box)?"an":"a"} ${box}`+(drive?`, driving ${drive}.`:"."):"")
+    +` Mods here don't change the engine or gearbox. Nothing has been changed.${x.hp===b.hp?' Say "add a remap" for more power.':""}`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function comfortReply(low){
   const car=CARS.find(x=>x.id===state.car), mods=state.mods||{}, d=mods.drop, w=mods.wheels;
   const none={switchCar:null,reset:false,apply:[],remove:[],notes:{}};
@@ -1409,6 +1421,7 @@ function localPlan(text){
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
+  if(ENGINE_Q.test(low)&&!PRICE_Q.test(low)) return engineReply();
   if(TYRE_Q.test(low)&&!PRICE_Q.test(low)) return tyreReply();
   if(PART_Q.test(low)&&!PRICE_Q.test(low)) return partQReply(low);
   if(VALUE_Q.test(low)&&!VALUE_NOT.test(low)) return {reply:VALUE_REPLY,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
