@@ -85,7 +85,7 @@ function cosmeticText(name,t){
 }
 const PARSE_WORDS="bonnet hood spoiler wing ducktail exhaust exhausts wheels wheel rims alloys carbon fibre fiber underglow stripes stripe racing tint tinted windows window lower lowered lowering coilovers suspension brakes brake calipers caliper bodykit widebody splitter diffuser skirts intake turbo remap tune headlights lights smoked wrap paint respray colour color matte satin gloss chrome roof rack snorkel louvres louvers canards visors harness harnesses steering shifter subwoofer speakers interior ambient bucket seats cage mirror mirrors decals graphics flames camo graffiti plate number intercooler scoop vents quad tips bumper sequential indicators eyelids spacers camber terrain tyres tires lift lifted louder faster power stance slammed slam massive spoilers pedestal extension marker flat bottom bottomed machined diamond polished lips lipped split twin bbs profile lettering letters lightly medium shift chameleon iridescent brushed quilted cloth stitching rubber embroidered badge honeycomb mesh grille trim handles centre center hub painted edging dashboard leather alcantara suede upholstery covers two-tone low-profile stretched sidewalls flare flares arch arches overfenders strip sunstrip banner windscreen belt belts".split(" ");
 // Ordinary words and car names are never "corrected" ("back" must not become "rack", "golf" not "gold").
-const PARSE_KEEP=new Set("came rock rocks list lists line lines wood wooden walnut dash caps mats cash cars word good spacer space serious series dechrome dechromed lose flower flowers slower slowly shower showers tower towers mower blower follower track back side more make take have some also that this then than them they want with like need just love nice cool look looks rear front real full good best feel keep sound wide deep dark does done give here there when what your into onto over under extra every maybe could would should thing things stuff little really super very much many same lets please thanks cheers mate bring check change turn same seat doors door body tail high tall long short lows boot gear gets wants fits tone toned tones limo quiet quieter light lighter bright pale fine time tint ride springs spring bagged bags badge badges badgeless debadge debadged decat decatted stock standard original factory normal glass privacy downpipe downpipes steps wind winds deflector deflectors sport sports towbar towbars strap straps inch inches brace braces limited slip diff diffs quaife roll anti catch cooler coolers quid grand alloy pedal pedals clutch gauge gauges drift fire bulb bulbs lambo lambos scissor scissors gullwing butterfly suicide hook hooks eye eyes drilled grooved disc discs rotor rotors rake raked darker darkest horn horns whistle whistles flutter".split(" "));
+const PARSE_KEEP=new Set("came rock rocks list lists line lines wood wooden walnut dash caps mats cash cars word good spacer space serious series dechrome dechromed lose flower flowers slower slowly shower showers tower towers mower blower follower track back side more make take have some also that this then than them they want with like need just love nice cool look looks rear front real full good best feel keep sound wide deep dark does done give here there when what your into onto over under extra every maybe could would should thing things stuff little really super very much many same lets please thanks cheers mate bring check change turn same seat doors door body tail high tall long short lows boot gear gets wants fits tone toned tones limo quiet quieter light lighter bright pale fine time tint ride springs spring bagged bags badge badges badgeless debadge debadged decat decatted stock standard original factory normal glass privacy downpipe downpipes steps wind winds deflector deflectors sport sports towbar towbars strap straps inch inches brace braces limited slip diff diffs quaife roll anti catch cooler coolers quid grand alloy pedal pedals clutch gauge gauges drift fire bulb bulbs lambo lambos scissor scissors gullwing butterfly suicide hook hooks eye eyes drilled grooved disc discs rotor rotors rake raked darker darkest horn horns whistle whistles flutter chipped".split(" "));
 function editDistance(a,b){
   const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j;}
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
@@ -1222,6 +1222,17 @@ function partQReply(low){
     :`Your ${car.model} has ${std}. Nothing has been changed. Say "${tryIt}" to see it on the car.`;
   return {reply:r,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
 }
+/* "is it remapped", "has it been lowered", "are the windows tinted": a plain yes or no from the build, fit nothing (Car #359).
+   "remap it", "lower it" and "tune it" still fit the part. */
+const STATE_Q=new RegExp(String.raw`^\s*(?:so |and |ok )?(?:(?:is|has) ${PART_WHO}(?: (?:been|already|already been|ever been))?|are (?:the |its |my )?windows(?: been)?) (remapped|tuned|tune|chipped|mapped|lowered|slammed|dropped|wrapped|tinted)(?: (?:yet|already|at all|then))?\s*[?.!]*\s*$`);
+function stateQReply(low){
+  const w=low.match(STATE_Q)[1], car=CARS.find(x=>x.id===state.car), mods=state.mods||{};
+  const id=/map|tun|chip/.test(w)?"tune":/low|slam|drop/.test(w)?"drop":/wrap/.test(w)?"wrap":"tint";
+  const no={tune:`No, it's on the standard ${car.hp} bhp map. Say "stage 1 remap" to fit one.`,drop:`No, it's at the standard ride height. Say "coilovers" to lower it.`,
+    wrap:`No, it isn't wrapped. Say "satin black wrap" to try one.`,tint:`No, the windows aren't tinted. Say "window tint" to try it.`}[id];
+  const on=mods[id];
+  return {reply:on?`Yes, your ${car.model} has ${id==="tune"?"a ":""}${modLabel(id,on).replace(/^./,c=>c.toLowerCase())}. It's already on, so nothing has been changed.`:no+" Nothing has been changed.",switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function tyreReply(){
   const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wheels, size=w&&w.size?w.size:car.wheel;
   const say=t=>Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t, now=tyreFor(car,size), std=tyreFor(car,car.wheel);
@@ -1423,6 +1434,7 @@ function localPlan(text){
   if(FITTED_Q.test(low)) return buildReply();
   if(MODDED_Q.test(low)){const b=buildReply(), n=partCount(state.mods), stockAsk=/\b(?:stock|standard|original)\b/.test(low);
     return {...b,reply:(stockAsk?(n?"No, it's been modified. ":"Yes. "):(n?"Yes. ":"No. "))+b.reply};}
+  if(STATE_Q.test(low)) return stateQReply(low);
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
