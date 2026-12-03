@@ -1224,10 +1224,13 @@ function partQReply(low){
 }
 /* "is it remapped", "has it been lowered", "are the windows tinted": a plain yes or no from the build, fit nothing (Car #359).
    "remap it", "lower it" and "tune it" still fit the part. */
-const STATE_Q=new RegExp(String.raw`^\s*(?:so |and |ok )?(?:(?:is|has) ${PART_WHO}(?: (?:been|already|already been|ever been))?|are (?:the |its |my )?windows(?: been)?) (remapped|tuned|tune|chipped|mapped|lowered|slammed|dropped|wrapped|tinted)(?: (?:yet|already|at all|then))?\s*[?.!]*\s*$`);
+const STATE_Q=new RegExp(String.raw`^\s*(?:so |and |ok )?(?:(?:is|has) ${PART_WHO}(?: (?:been|already|already been|ever been))?|are (?:the |its |my )?windows(?: been)?) (remapped|tuned|tune|chipped|mapped|lowered|slammed|dropped|wrapped|tinted)(?: (?:yet|already|at all|then|or not))*\s*[?.!]*\s*$`);
+/* "does it have a remap", "has it got tints", "is it on coilovers", "is it remapped or not": the same yes or no, never fit or downgrade (Car #361).
+   It runs before PART_Q, so "does it have coilovers" gets this ride-height answer too. */
+const STATE_Q2=new RegExp(String.raw`^\s*(?:so |and |ok )?(?:does ${PART_WHO} have|has ${PART_WHO} (?:got|had)|is ${PART_WHO} (?:on|running)|do i have|have i got) (?:a |an |any |some )?(remap|tune|map|tints?|tinted windows|window tints?|coilovers|lowering springs|springs|wrap)(?: (?:on it|fitted|already|yet|then|or not))*\s*[?.!]*\s*$`);
 function stateQReply(low){
-  const w=low.match(STATE_Q)[1], car=CARS.find(x=>x.id===state.car), mods=state.mods||{};
-  const id=/map|tun|chip/.test(w)?"tune":/low|slam|drop/.test(w)?"drop":/wrap/.test(w)?"wrap":"tint";
+  const w=(low.match(STATE_Q)||low.match(STATE_Q2))[1], car=CARS.find(x=>x.id===state.car), mods=state.mods||{};
+  const id=/map|tun|chip/.test(w)?"tune":/low|slam|drop|coil|spring/.test(w)?"drop":/wrap/.test(w)?"wrap":"tint";
   const no={tune:`No, it's on the standard ${car.hp} bhp map. Say "stage 1 remap" to fit one.`,drop:`No, it's at the standard ride height. Say "coilovers" to lower it.`,
     wrap:`No, it isn't wrapped. Say "satin black wrap" to try one.`,tint:`No, the windows aren't tinted. Say "window tint" to try it.`}[id];
   const on=mods[id];
@@ -1434,7 +1437,7 @@ function localPlan(text){
   if(FITTED_Q.test(low)) return buildReply();
   if(MODDED_Q.test(low)){const b=buildReply(), n=partCount(state.mods), stockAsk=/\b(?:stock|standard|original)\b/.test(low);
     return {...b,reply:(stockAsk?(n?"No, it's been modified. ":"Yes. "):(n?"Yes. ":"No. "))+b.reply};}
-  if(STATE_Q.test(low)) return stateQReply(low);
+  if(STATE_Q.test(low)||STATE_Q2.test(low)) return stateQReply(low);
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
