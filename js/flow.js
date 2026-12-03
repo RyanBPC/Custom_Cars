@@ -33,9 +33,10 @@ let step = 0;
 try { const s = +localStorage.getItem("customcars.step"); if (s >= 0 && s <= 3) step = s; } catch (e) {}
 // focus: true when a Back/Next (or other in-step) button was pressed. That button is now hidden, so focus
 // moves to the new step's heading instead of falling to the top of the page.
-function showStep(n, scroll, focus) {
+// remember: false shows a step without saving it as the one to reopen next time (used for shared build links).
+function showStep(n, scroll, focus, remember = true) {
   step = n;
-  try { localStorage.setItem("customcars.step", n); } catch (e) {}
+  if (remember) try { localStorage.setItem("customcars.step", n); } catch (e) {}
   panels.forEach((nodes, i) => nodes.forEach(x => { x.hidden = i !== n; }));
   el("flowSteps").querySelectorAll("[data-step]").forEach((b, i) => {
     b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === n); b.tabIndex = i === n ? 0 : -1;
@@ -473,5 +474,8 @@ function update() {
   const k = JSON.stringify([state.car, state.mods, !!myPhoto]);
   if (k !== lastPromptKey) { lastPromptKey = k; renderMyPhoto(); }
 }
-update(); showStep(step); stepForHash();
+// A shared build link opens on step 2, where the 3D car and the "opened from a link" message are (Website #335).
+// It isn't saved as the remembered step unless the visitor then changes step themselves.
+const linkBuild = window.fromBuildLink && state.mods && Object.keys(state.mods).length > 0;
+update(); showStep(linkBuild ? 1 : step, false, false, !linkBuild); stepForHash();
 })();
