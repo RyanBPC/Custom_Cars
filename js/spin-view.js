@@ -76,7 +76,10 @@ function load3d() {
     spinLoading = true;
     const s = document.createElement("script");
     s.type = "module"; s.src = "js/three/viewer3d.js";
-    s.onerror = () => spinMessage("The 3D view couldn't load. Check that start.bat is still running, then refresh.");
+    s.onerror = () => {
+      spinMessage("The 3D view couldn't load. Check that start.bat is still running, then refresh.");
+      window.viewer3dFailed = true; dispatchEvent(new Event("viewer3d-failed")); // step 3 stops saying "Loading"
+    };
     document.body.appendChild(s);
     spinTimer = setTimeout(() => { if (!window.Viewer3D) spinMessage("The 3D view is taking a long time to load. Check that start.bat is running, then refresh."); }, 10000);
   }

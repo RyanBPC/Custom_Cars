@@ -345,13 +345,23 @@ async function loadShots() {
     const box = el("partCards").querySelector(`.part-pic[data-i="${i}"]`); if (!box || box.dataset.product) continue;
     // Sitting inside the car (Interior view) the view isn't turned, so say how to get the pictures back;
     // step 3 reloads them each time it opens (go(2) resets partsShown).
-    const inside = !url && window.Viewer3D?.view?.()?.inside;
     box.innerHTML = url ? `<img src="${url}" alt="${esc(x.title)} on the 3D ${esc(car().model)}"><span class="part-chip">On your 3D car</span>`
-      : `<span class="part-unseen">${inside ? "Leave the Interior view in step 2 to see each part on the 3D car" : "Open the site with start.bat to see it in 3D"}</span>`;
+      : `<span class="part-unseen">${noShotWhy()}</span>`;
   }
+}
+// Why a part has no 3D picture. Only the file-opened site (not through start.bat) needs start.bat;
+// while the 3D car is still loading say so (viewer3d-ready fills the pictures in), and say plainly if it failed.
+function noShotWhy() {
+  if (!ON_SERVER) return "Open the site with start.bat to see it in 3D";
+  const V = window.Viewer3D;
+  if (V?.view?.()?.inside) return "Leave the Interior view in step 2 to see each part on the 3D car";
+  if (window.viewer3dFailed) return "Couldn't make this picture: the 3D view didn't load";
+  if (!V || !V.view()) return "Loading 3D picture…";
+  return "Couldn't make this picture";
 }
 addEventListener("scroll", () => { if (!partsShown) loadShots(); }, { passive: true });
 addEventListener("viewer3d-ready", () => { partsShown = false; loadShots(); });
+addEventListener("viewer3d-failed", () => { partsShown = false; loadShots(); });
 
 /* ---------- step 4: your photo with the build, through the free Gemini app ---------- */
 // Result pictures, saved as "p:<photo id>|<car>|<instruction>" so each one only shows with its own photo.
