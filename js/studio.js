@@ -288,11 +288,15 @@ function offerUndo(kept){
   const d=addAI(`Your previous ${k.make} ${k.model} build (${n} part${n===1?"":"s"}) is kept, in case you want it back.`);
   const b=document.createElement("button"); b.type="button"; b.className="btn undo-build"; b.textContent="Bring it back";
   b.addEventListener("click",()=>{
+    // Keep the build being replaced too (unless it's stock or the same build), so this can't lose work.
+    const same=state.car===kept.car&&JSON.stringify(state.mods)===JSON.stringify(kept.mods);
+    const now=!same&&Object.keys(state.mods).length?{car:state.car,mods:JSON.parse(JSON.stringify(state.mods))}:null;
     if(state.plateCar&&state.plateCar!==kept.car) clearPlate();
     state.car=kept.car; state.mods=JSON.parse(JSON.stringify(kept.mods));
     save(); renderStage(null,null); setSplit(50); renderInfo(); refreshDriveCar();
     b.disabled=true; b.textContent="Brought back ✓";
     addAI(`Your ${k.make} ${k.model} build is back.`);
+    if(now) offerUndo(now);
   });
   d.appendChild(b); scrollMsgs();
 }
