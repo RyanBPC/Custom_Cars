@@ -1428,6 +1428,23 @@ function askOffPlan(text){
   // The rest did ask for something to come off, so "I haven't taken anything off" would be wrong.
   return {...next,reply:next.reply+" "+(next.reset||next.remove.length?how.replace("I haven't taken anything off. ",""):how)};
 }
+/* "can i drive it after lowering", "does it need coilovers", "do you do wraps": a beginner asking, not ordering.
+   Answer and fit nothing (Car #363). */
+const DRIVE_LOW_Q=/^\s*(?:so |and |ok )?(?:can i|could i|is (?:it|that)|will (?:i|it)|would (?:i|it)|am i)\b(?=.*\bdriv(?:e|ing|able|eable)\b)(?=.*\b(?:lower(?:ed|ing)?|coilovers?|slammed|lowering springs|dropped)\b)/;
+const NEED_SUSP_Q=/^\s*(?:so |and |ok )?(?:does (?:it|my car|the car) need|do i (?:need|have to (?:get|have|fit))) (?:new |some )?(?:coilovers|lowering springs)\b/;
+const DO_YOU_Q=/^\s*(?:(?:hi|hey|hello|so|and|ok)[, ]+)*do (?:you|u|you guys) (?:do|sell|offer|fit|supply|stock|install) (?:any |a |an )?([a-z0-9 -]+?)\s*(?:here|at all|too|as well)?\s*\?*\s*$/;
+function askFirstReply(low){
+  const only=reply=>({reply,switchCar:null,reset:false,apply:[],remove:[],notes:{}});
+  if(DRIVE_LOW_Q.test(low)) return only(`Yes, a lowered car is fine to drive on UK roads if it's set up properly. Take speed bumps and steep drives slowly (an angle helps), get a wheel alignment after fitting, and tell your insurer, because lowering counts as a modification. A drop of about 30mm is easy to live with; much lower starts to scrape. Nothing has been changed.${(state.mods||{}).drop?"":' Say "add coilovers" to try it on.'}`);
+  if(NEED_SUSP_Q.test(low)) return only(`No, it doesn't need them: the standard suspension is fine. You only need coilovers or lowering springs if you want it to sit lower. Springs are the cheaper way; coilovers let you set the height. Nothing has been changed.${(state.mods||{}).drop?"":' Say "add coilovers" or "add lowering springs" to try it on.'}`);
+  const m=low.match(DO_YOU_Q); if(!m||/\b(?:and|but)\b/.test(m[1])) return null;
+  const x=m[1].replace(/\b(wrap|exhaust|respray|intake|tint|spoiler|splitter|diffuser|headlight|remap|spring)s\b/g,"$1");
+  if(!PRACTICAL_PARTS.some(p=>p[0].test(x))) return null;
+  const r=localPlan("how much is "+x);
+  if((r.apply||[]).length||r.switchCar||r.reset) return null;
+  const known=/£/.test(r.reply);
+  return {...(known?r:only("")),reply:"This site doesn't sell or fit parts itself, but you can try them on here and a UK specialist can do the work. "+(known?r.reply:"The Price list shows what each part costs fitted. Nothing has been changed.")};
+}
 function localPlan(text){
   // Your own colour: "#ff8800" is read as the colour name "custom-ff8800" (see registerCustomColours).
   text=String(text).replace(/#([0-9a-f]{6})\b/gi,(m,h)=>"custom-"+h.toLowerCase()); registerCustomColours(text);
@@ -1438,6 +1455,7 @@ function localPlan(text){
   if(MODDED_Q.test(low)){const b=buildReply(), n=partCount(state.mods), stockAsk=/\b(?:stock|standard|original)\b/.test(low);
     return {...b,reply:(stockAsk?(n?"No, it's been modified. ":"Yes. "):(n?"Yes. ":"No. "))+b.reply};}
   if(STATE_Q.test(low)||STATE_Q2.test(low)) return stateQReply(low);
+  {const a=askFirstReply(low); if(a) return a;}
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
   if(WORTH_Q.test(low)) return worthReply(low);
