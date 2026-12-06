@@ -14,12 +14,16 @@ A Golf GTI I built just by typing "gloss red paint, lower it 35mm with 19 inch b
 
 | | |
 |---|---|
-| ![Home page](docs/images/home.jpg) | ![The advisor building the Golf, with a before and after slider](docs/images/golf-advisor.jpg) |
-| **Home page** | **Telling the advisor what I want (before and after)** |
-| ![A satin black widebody BMW 440i on a city street](docs/images/bmw-street.jpg) | ![A blue Fiesta from behind with a custom 4D number plate](docs/images/fiesta-plate.jpg) |
-| **BMW 440i widebody on a city street** | **Fiesta with my own 4D number plate** |
-| ![The virtual test drive](docs/images/test-drive.jpg) | ![The UK price list](docs/images/prices.jpg) |
-| **Virtual test drive** | **UK fitted prices** |
+| ![Home page with the gear gate](docs/images/home.jpg) | ![The Models page, with a name plate for each car](docs/images/models.jpg) |
+| **Home page: shift up through a build** | **Ready-made builds for every car** |
+| ![The advisor building the Golf, with a before and after slider](docs/images/golf-advisor.jpg) | ![A satin black widebody BMW 440i on a city street](docs/images/bmw-street.jpg) |
+| **Telling the advisor what I want (before and after)** | **BMW 440i widebody on a city street** |
+| ![A blue Fiesta with a custom 4D number plate](docs/images/fiesta-plate.jpg) | ![Three cars racing to 62 mph in the garage](docs/images/garage-race.jpg) |
+| **Fiesta with my own 4D number plate** | **Race the cars to 62 mph** |
+| ![The UK price list with a job card for my build](docs/images/prices.jpg) | ![The virtual test drive with a rev counter](docs/images/test-drive.jpg) |
+| **UK fitted prices and a job card for my build** | **Virtual test drive** |
+| ![The journal, filtered with dashboard warning lights](docs/images/journal.jpg) | ![The About page, with links on a UK road sign](docs/images/about.jpg) |
+| **Plain-English guides, sorted by dashboard lights** | **About page** |
 
 These are straight from the site running on my laptop. The full 3D car models aren't in this repository though, because I couldn't confirm where they originally came from (more on that below).
 
@@ -35,6 +39,7 @@ These are straight from the site running on my laptop. The full 3D car models ar
 - Has number plates you can customise: your own reg, 3D gel or 4D letters, different shapes, borders and badges
 - Turns your build into a realistic AI photo
 - Has a virtual test drive where you can hear the engine and time a 0-62 launch
+- Has a home page where you shift up through a build gear by gear, and a garage where the cars race to 62 mph
 - Sorts every car by brand, so more cars can keep being added
 
 It's a full website that runs on your own computer, with the 3D, the advisor and the prices all working together.
