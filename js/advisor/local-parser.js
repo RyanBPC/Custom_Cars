@@ -1114,7 +1114,7 @@ function questionReply(low){
       plates:"3D and 4D raised plates are legal if they're made to the British Standard (BS AU 145e) with the standard font and spacing; tinted, ghost or re-spaced plates aren't.",
       spoiler:"A spoiler or wing is legal if it's fixed firmly and has no sharp edges sticking out past the car.",
       lights:"Smoked lights are only legal if they're still bright enough and the right colour (white front, red rear, orange indicators); dark smoked tail lights often fail the MOT.",
-      tint:"Front side windows must let through at least 70% of light, and the windscreen 75%, so dark front tint can fail the MOT and get you a fine. Rear windows can be any darkness.",
+      tint:"Front side windows must let through at least 70% of light, and the windscreen 75%, so darker front tint is illegal on the road, even if it passes the MOT. Police and DVSA can measure it. Rear windows can be any darkness.",
       exhaust:"A louder exhaust is legal if it keeps its catalytic converter and isn't too loud; a decat or very loud system can fail the MOT's noise and emissions checks.",
       decat:"A decat (taking out the catalytic converter) fails the MOT emissions test and isn't road legal.",
       drop:"Lowered cars are legal, but the tyres mustn't rub and the headlights may need re-aiming.",
@@ -1152,7 +1152,7 @@ function questionReply(low){
     const GUIDE={tint:"tint",underglow:"underglow",wheels:"wheels",spacers:"wheels",wrap:"wrap",tune:"insurance",exhaust:"exhaust",decat:"exhaust"};
     if(keys.length) return {reply:[...new Set(keys)].map(k=>RULE[k]).join(" ")+" Tell your insurer about every mod, or a claim can be refused.",guide:GUIDE[keys[0]]||"mot",...none};
     const tips=["Tell your insurer about every mod, or a claim can be refused."];
-    if(mods.tint) tips.push("Front side windows must let through at least 70% of light, and the windscreen 75%, so dark front tint can fail the MOT and get you a fine.");
+    if(mods.tint) tips.push("Front side windows must let through at least 70% of light, and the windscreen 75%, so darker front tint is illegal on the road, even if it passes the MOT. Police and DVSA can measure it.");
     if(mods.exhaust||/exhaust|loud/.test(low)) tips.push("A loud or decat exhaust can fail the MOT's noise and emissions checks.");
     if(mods.drop) tips.push("Lowered cars are legal, but the tyres mustn't rub and the headlights may need re-aiming.");
     if(mods.tune) tips.push("A remap is legal, but it must be declared to your insurer.");
