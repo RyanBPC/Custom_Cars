@@ -56,10 +56,13 @@ function renderCompare(){
 function renderCompareBar(){
   const bar=$("garageCmpBar");if(!bar)return;const cars=garageCompare.map(id=>CARS.find(c=>c.id===id)).filter(Boolean);
   if(!cars.length){bar.hidden=true;bar.innerHTML="";return;}
-  bar.hidden=false;
+  bar.hidden=false;bar.classList.toggle("table-seen",cars.length===2&&cmpTableSeen);
   bar.innerHTML=cars.length<2?`<span>1 car picked. Tick "Compare" on one more.</span>`
     :`<span>${cars[0].model} vs ${cars[1].model}</span><button class="btn sm primary" type="button" data-cmp-go>See the comparison ↓</button>`;
 }
+// No "See the comparison" while the table is already on screen (Website #301). Faded rather than hidden, so the layout doesn't jump.
+let cmpTableSeen=false;
+if("IntersectionObserver" in window)new IntersectionObserver(([en])=>{cmpTableSeen=en.isIntersecting;$("garageCmpBar")?.classList.toggle("table-seen",garageCompare.length===2&&cmpTableSeen);},{rootMargin:"0px 0px -80px 0px"}).observe($("garageCompare"));
 $("garageCmpBar")?.addEventListener("click",e=>{if(!e.target.closest("[data-cmp-go]"))return;const h=$("cmpTitle");if(!h)return;
   $("garageCompare").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});h.focus({preventScroll:true});});
 renderGarage();
