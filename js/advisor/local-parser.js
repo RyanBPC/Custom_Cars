@@ -1026,6 +1026,8 @@ function planParts(text){
     if(m&&adviceAsked(t)) m=null;
     if(m){const name=m[1].trim().replace(/^\w/,x=>x.toUpperCase()); items.push({name,price:null,text:m[1].trim()});}
   }
+  // Halogen headlights converted with HID or unapproved LED bulbs fail the MOT (Website #369).
+  if(items.some(i=>i.name==="LED headlight upgrade")&&!had.some(i=>i.name==="LED headlight upgrade")) notes.push("MOT tip: HID or unapproved LED bulbs in halogen headlights fail on cars first used from 1 April 1986, so fit complete approved headlight units or bulbs approved for your car.");
   if(items.length!==had.length||removedCustom||items.some((i,k)=>i!==had[k])){ if(items.length) add("custom",{items}); else if(had.length) remove.push("custom"); }
   // Say what happened to the calipers: a big brake kit's colour can't come off on its own (Car #317).
   const brakesWereOn=!freshCar&&!!(state.mods&&state.mods.brakes), paintOff=had.some(i=>i.name==="Caliper paint")&&!items.some(i=>i.name==="Caliper paint");
