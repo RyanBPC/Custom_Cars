@@ -134,9 +134,10 @@ function renderPrices(){
   let shown=q?groups.map(([cat,rows])=>[cat,rows.filter(hit)]).filter(([,rs])=>rs.length):groups.filter(([cat])=>priceCat==="All"||cat===priceCat);
   if(cap)shown=shown.map(([cat,rows])=>[cat,rows.filter(fits)]).filter(([,rs])=>rs.length);
   const hits=shown.reduce((n,[,rs])=>n+rs.length,0),capTxt=cap?fmtGBP(cap):"";
-  const none=q?`No parts match${cap?` under ${capTxt}`:""}. Try a simpler word like wheels or tint.`:`Nothing under ${capTxt} in this group, try All.`;
+  const anyHits=q&&cap?groups.reduce((n,[,rs])=>n+rs.filter(hit).length,0):0;
+  const none=q?(anyHits?`${anyHits} ${anyHits===1?"part matches":"parts match"} "${q}", but none start at ${capTxt} or less. <button type="button" class="linkbtn" id="priceAnyBudget">Show any price</button>`:`No parts match${cap?` up to ${capTxt}`:""}. Try a simpler word like wheels or tint.`):`Nothing up to ${capTxt} in this group, try All.`;
   $("priceTable").innerHTML=`<thead><tr><th>Upgrade</th><th>What you get</th><th>Fitted price</th></tr></thead><tbody>`+((q||cap)&&!hits?`<tr><td colspan="3" class="none">${none}</td></tr>`:shown.map(([cat,rows])=>`<tr class="cat"><th colspan="3" scope="colgroup">${cat}</th></tr>`+rows.map(row).join("")).join(""))+`</tbody>`;
-  $("priceCount").textContent=q?(hits?`${hits} ${hits===1?"part matches":"parts match"} "${q}"${cap?` under ${capTxt}`:""}`:"No parts match"):cap?(hits?`${hits} ${hits===1?"part starts":"parts start"} under ${capTxt}`:`Nothing under ${capTxt} in this group`):"";
+  $("priceCount").textContent=q?(hits?`${hits} ${hits===1?"part matches":"parts match"} "${q}"${cap?` up to ${capTxt}`:""}`:"No parts match"):cap?(hits?`${hits} ${hits===1?"part starts":"parts start"} at ${capTxt} or less`:`Nothing up to ${capTxt} in this group`):"";
 }
 let priceCat=PRICE_ROWS[0][0];
 $("priceCats").addEventListener("click",e=>{const b=e.target.closest("[data-pcat]");if(!b)return;priceCat=b.dataset.pcat;renderPrices();const a=$("priceCats").querySelector(`[data-pcat="${CSS.escape(priceCat)}"]`);if(a)a.focus();});
@@ -144,6 +145,7 @@ $("priceCats").addEventListener("keydown",e=>{const t=e.target.closest("[data-pc
   const all=[...$("priceCats").querySelectorAll("[data-pcat]")],i=all.indexOf(t),n=e.key==="Home"?0:e.key==="End"?all.length-1:(i+(e.key==="ArrowRight"?1:-1)+all.length)%all.length;e.preventDefault();all[n].click();});
 $("priceSearch").addEventListener("input",renderPrices);
 $("priceBudget").addEventListener("change",renderPrices);
+$("priceTable").addEventListener("click",e=>{if(!e.target.closest("#priceAnyBudget"))return;$("priceBudget").value="";renderPrices();$("priceSearch").focus();});
 const fmtGBP=n=>"£"+n.toLocaleString("en-GB");
 renderPrices();
 window.addEventListener("hashchange",()=>{if(location.hash==="#prices")renderPrices();});

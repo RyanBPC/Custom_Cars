@@ -640,6 +640,7 @@ nav.main .wip-mark{font-size:0;width:7px;height:7px;padding:0;margin-left:4px;ba
 .price-search input{flex:1 1 220px;max-width:340px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px;min-height:40px}
 .price-search select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px;min-height:40px}
 table.prices td.none{color:var(--muted);text-align:left}
+table.prices td.none .linkbtn{margin-left:.4rem;background:none;border:0;padding:0;color:var(--accent,#7cc4ff);text-decoration:underline;cursor:pointer;font:inherit}
 .picker.brands{padding-bottom:4px;border-bottom:0}
 .picker.brands button{font-weight:600}
 .picker.brands + .picker{padding-top:6px}
