@@ -5,10 +5,10 @@
 /* "i have 2k to spend", "i've got £2000", "got 500 quid", "something for 5 grand": a budget, read like "under £2000" (Car #131, #170). */
 /* "sleepy daily" / "sleeper daily": power that hides under the bonnet, so it still looks standard (Car #170). */
 const SLEEPER_DAILY=/\bsleep(?:er|y) daily\b|\bdaily sleeper\b/;
-const HAVE_BUDGET=/\b(?:i have|i'?ve got|ive got|i got|got|for|with)\s+(?:about |around |roughly )?(?:£\s*(\d[\d,]*)\s*(k\b)?|(\d[\d,]*)\s*(k\b|grand\b|quid\b|pounds\b)|(\d[\d,]*)(?=\s+to spend\b))/;
+const HAVE_BUDGET=/\b(?:i have|i'?ve got|ive got|i got|got|for|with)\s+(?:about |around |roughly )?(?:£\s*(\d[\d,]*)\s*(k\b)?|(\d[\d,]*)\s*(k\b|grand\b|quid\b|pounds\b)|(\d[\d,]*)(?=\s+to spend\b))|\b(?:what (?:can|could) i (?:get|do|buy|have)) for (?:about |around |roughly )?(\d{1,2},\d{3}|\d{3,5})(?![\w,.-])(?!\s*(?:bhp|hp|nm|mm|miles))/;
 function adviceAsked(t){return HAVE_BUDGET.test(t)||SLEEPER_DAILY.test(t)||/\b(recommend|suggest|ideas?|first mods?|best mods?|good mods?|cheap|budget|afford|beginner|starter|cheapest|build me something|where (?:do|should|can) i (?:start|begin)|what (?:should|would|do|can) (?:i|you) (?:do|get|add|fit|try)(?: \w+)? (?:first|next)|what should i (?:do|get|add|start)|what (?:mods?|parts|upgrades?) should i (?:do|get|add|fit|start with))\b|\bmods?\b.*£\s*\d|\b(?:under|below|less than|up to|max)\s*£?\s*\d/.test(t);}
 function starterIdeas(t,car){
-  const hb=t.match(HAVE_BUDGET); if(hb){const k=hb[2]||/^(?:k|grand)$/.test(hb[4]||"")?"k":""; t=t.replace(hb[0]," under £"+(hb[1]||hb[3]||hb[5])+k+" ");}
+  const hb=t.match(HAVE_BUDGET); if(hb){const k=hb[2]||/^(?:k|grand)$/.test(hb[4]||"")?"k":""; t=t.replace(hb[0]," under £"+(hb[1]||hb[3]||hb[5]||hb[6])+k+" ");}
   const IDEAS=[["lowering springs","drop",{springs:true,mm:30}],["stage 1 remap","tune",{stage:1}],["dark windows","tint",{}],["smoked lights","lights",{}],["lip spoiler","spoiler",{type:"lip"}],["induction kit","intake",{}],["racing stripes","stripes",{}],["aero kit","bodykit",{}],["louder exhaust","exhaust",{}]];
   const m=t.match(/(?:under|below|less than|up to|max|budget(?: of)?|for)\s*£\s*(\d[\d,]*)\s*(k\b)?|£\s*(\d[\d,]*)\s*(k\b)?|(?:under|below|less than|up to|max)\s*(\d[\d,]*)\s*(k\b)?/);
   const n=m?parseInt((m[1]||m[3]||m[5]).replace(/,/g,""),10)*((m[2]||m[4]||m[6])?1000:1):null;
