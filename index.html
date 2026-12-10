@@ -117,7 +117,10 @@ if (location.protocol === "file:") {
       <div><div class="eyebrow">Models</div><h1>Pick a build to start from</h1></div>
       <p>Every build opens in Build with its parts already fitted. Change anything you like from there.</p>
     </div>
-    <div class="brand-tabs" id="buildFilter" role="group" aria-label="Show builds for"></div>
+    <div class="models-bar">
+      <div class="brand-tabs" id="buildFilter" role="group" aria-label="Show builds for"></div>
+      <label class="garage-sort" for="buildSort">Sort by <select id="buildSort"><option value="">Featured</option><option value="up">Price (low to high)</option><option value="down">Price (high to low)</option></select></label>
+    </div>
     <p class="visually-hidden" id="buildCount" aria-live="polite"></p>
     <div class="build-grid" id="buildGrid"></div>
   </div>

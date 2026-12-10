@@ -42,8 +42,13 @@
       return sanitizeAll(mods, c);
     } finally { state.car = keep.car; state.mods = keep.mods; }
   }
+  // Each build's price is worked out once, then reused by its cards and by the "Sort by" box.
+  const prices = new Map();
   function buildPrice(b) {
-    try { return buildCost(CARS.find(x => x.id === b.car), buildMods(b)); } catch (e) { return 0; }
+    if (!prices.has(b.id)) {
+      try { prices.set(b.id, buildCost(CARS.find(x => x.id === b.car), buildMods(b))); } catch (e) { prices.set(b.id, 0); }
+    }
+    return prices.get(b.id);
   }
   const priceLine = b => { const v = buildPrice(b); return v > 0 ? `<span class="price">About £${(Math.round(v / 100) * 100).toLocaleString("en-GB")} fitted</span>` : ""; };
   const grid = document.getElementById("buildGrid");
@@ -79,11 +84,29 @@
     const ownCar = pick || "golf";
     grid.querySelector(".build-card.own").dataset.car = ownCar;
     document.getElementById("ownCarText").textContent = `Start from a stock ${shortName(ownCar)} and choose every part.`;
-    // Website #187: tell screen readers how many builds are showing now, like the Garage tabs do.
-    const n = pick ? BUILDS.filter(b => b.car === pick).length : BUILDS.length;
-    const say = document.getElementById("buildCount");
-    if (say) say.textContent = pick ? `Showing ${n} ${shortName(pick)} ${n === 1 ? "build" : "builds"}` : `Showing all ${n} builds`;
+    sayCount();
   });
+  // Website #187: tell screen readers how many builds are showing now, like the Garage tabs do.
+  const sort = document.getElementById("buildSort");
+  function sayCount() {
+    const say = document.getElementById("buildCount"); if (!say) return;
+    const pick = filter.querySelector('[aria-pressed="true"]').dataset.filter;
+    const n = pick ? BUILDS.filter(b => b.car === pick).length : BUILDS.length;
+    const order = !sort || !sort.value ? "" : sort.value === "up" ? ", price low to high" : ", price high to low";
+    say.textContent = (pick ? `Showing ${n} ${shortName(pick)} ${n === 1 ? "build" : "builds"}` : `Showing all ${n} builds`) + order;
+  }
+  // Website #304: order the builds by price. The same cards are moved, so the car filter and loaded photos stay.
+  // By price the list runs across all cars, so the per-car headings are hidden until "Featured" is picked again.
+  const featured = [...grid.children];
+  function sortBuilds() {
+    const dir = sort.value === "up" ? 1 : sort.value === "down" ? -1 : 0;
+    const price = el => buildPrice(BUILDS.find(b => b.id === el.dataset.build));
+    const cards = featured.filter(el => el.matches(".build-card:not(.own)"));
+    grid.classList.toggle("priced", !!dir);
+    grid.append(...(dir ? [...cards].sort((a, b) => dir * (price(a) - price(b))) : featured.slice(1)));
+    sayCount();
+  }
+  if (sort) { sort.addEventListener("change", sortBuilds); if (sort.value) sortBuilds(); }
 
   const hero = BUILDS.find(b => b.id === HERO_BUILD);
   const heroBox = document.getElementById("hero"), heroImg = document.getElementById("heroImg");

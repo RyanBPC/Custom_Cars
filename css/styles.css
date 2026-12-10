@@ -634,6 +634,9 @@ nav.main .wip-mark{font-size:0;width:7px;height:7px;padding:0;margin-left:4px;ba
 .brand-tabs button:hover{color:var(--fg)}
 .brand-tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
 .brand-tabs small{opacity:.65;margin-left:2px}
+.models-bar{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 16px}
+.models-bar .garage-sort{margin:0 0 18px}
+.build-grid.priced .car-band{display:none}
 .garage-sort{display:inline-flex;align-items:center;gap:8px;margin:-6px 0 18px;font-size:14px;color:var(--muted)}
 .garage-sort select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;min-height:36px}
 .price-search{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;font-size:14px;color:var(--muted)}
