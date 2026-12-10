@@ -1238,6 +1238,17 @@ function stateQReply(low){
   const on=mods[id];
   return {reply:on?`Yes, your ${car.model} has ${id==="tune"?"a ":""}${modLabel(id,on).replace(/^./,c=>c.toLowerCase())}. It's already on, so nothing has been changed.`:no+" Nothing has been changed.",switchCar:null,reset:false,apply:[],remove:[],notes:{}};
 }
+/* "has it got a body kit", "does it have underglow", "is it debadged": the same answer from the build, fit nothing (Car #362).
+   "add underglow" and "debadge it" still fit the part. */
+const EXTRA_Q=new RegExp(String.raw`^\s*(?:so |and |ok )?(?:(?:does ${PART_WHO} have|has ${PART_WHO} (?:got|had)|do i have|have i got|is there|are there) (?:a |an |any |some )?(body ?kit|aero(?: kit)?|under ?glow|neons?|chrome delete|black(?:ed out)? badges)|(?:is|has) ${PART_WHO}(?: been)? (de-?badged|chrome[- ]deleted))(?: (?:on it|fitted|already|yet|then|or not))*\s*[?.!]*\s*$`);
+function extraQReply(low){
+  const m=low.match(EXTRA_Q), w=m[1]||m[2], mods=state.mods||{}, car=CARS.find(x=>x.id===state.car);
+  const [name,no,tryIt]=/glow|neon/.test(w)?["LED underglow","no underglow","underglow"]:/badge|chrome/.test(w)?["Chrome delete and black badges","its standard badges and trim","debadge it"]:[null,"no aero kit, just the standard bumpers and skirts","body kit"];
+  const on=name?((mods.custom||{}).items||[]).some(i=>i.name===name):!!mods.bodykit;
+  const r=on?`Yes, your ${car.model} has ${name?name.replace(/^C/,"c"):"an aero kit"}. It's already on, so nothing has been changed.`
+    :`No, your ${car.model} has ${no}. Nothing has been changed. Say "${tryIt}" to try it.`;
+  return {reply:r,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function tyreReply(){
   const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wheels, size=w&&w.size?w.size:car.wheel;
   const say=t=>Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t, now=tyreFor(car,size), std=tyreFor(car,car.wheel);
@@ -1465,6 +1476,7 @@ function localPlan(text){
   if(MODDED_Q.test(low)){const b=buildReply(), n=partCount(state.mods), stockAsk=/\b(?:stock|standard|original)\b/.test(low);
     return {...b,reply:(stockAsk?(n?"No, it's been modified. ":"Yes. "):(n?"Yes. ":"No. "))+b.reply};}
   if(STATE_Q.test(low)||STATE_Q2.test(low)) return stateQReply(low);
+  if(EXTRA_Q.test(low)) return extraQReply(low);
   {const a=askFirstReply(low); if(a) return a;}
   if(INSURE_Q.test(low)&&INSURE_ASK.test(low)) return insuranceReply();
   if(DRIVE_Q.test(low)&&!PRICE_Q.test(low)) return driveReply();
