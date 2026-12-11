@@ -1093,7 +1093,7 @@ const ASKING=/\?|^\s*(?:is|are|will|would|does|do|can|could|should|am|what|how|w
 const INFO_Q=/^\s*(?:what(?:'s| is| are| does| do)|whats|how (?:does|do)|tell me about|explain)\b/;
 /* Advice questions ("should i get a remap", "is a stage 2 remap worth it", "would coilovers suit it", "does a remap void warranty")
    get the same what-it-is answer as INFO_Q; nothing is fitted until the user says "add it". */
-const ADVICE_Q=/^\s*(?:should i|shall i|is\b.*\bworth|are .*\bworth|(?:would|will|could)\b.*\b(?:suit|look good|ruin|affect|void|hurt|wreck|be worth)|do(?:es)?\b.*\b(?:ruin|affect|void|suit|hurt|wreck)|(?:what|which)\b.*\bsuits?)\b/;
+const ADVICE_Q=/^\s*(?:should i|shall i|is\b.*\bworth|are .*\bworth|(?:would|will|could)\b.*\b(?:suit|look good|ruin|affect|void|hurt|wreck|be worth)|do(?:es)?\b.*\b(?:ruin|affect|void|suit|hurt|wreck)|(?:what|which)\b.*\bsuits?|(?:what|which)\b(?:(?!\bcolou?rs?\b).)*\b(?:should|shall) i (?:get|buy|fit|go for))\b/;
 const WARRANTY_Q=/\bwarrant(?:y|ee)\b/;
 const WARRANTY_NOTE="Warranty: if your car is still under the maker's warranty, a remap or suspension change can let the dealer refuse claims on related parts (engine, gearbox, suspension). Looks-only parts like wraps, wheels or tint usually don't affect it. Ask your dealer before you buy.";
 function questionReply(low){
