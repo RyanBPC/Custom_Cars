@@ -1207,7 +1207,7 @@ function worthReply(low){
 /* "softer suspension", "make it comfier", "smoother ride": take a drop off instead of fitting coilovers (Car #133).
    "better mpg", "more economical": a plain answer, nothing fitted. */
 const COMFORT_Q=/\b(?:soft(?:er)?|comf(?:ier|y)|(?:more )?comfortable|smoother|plush(?:er)?|less (?:harsh|firm|stiff|bumpy|crashy))(?: \w+)? (?:ride|suspension|setup|springs|dampers|shocks)\b|\bmake (?:it|the car|my car|her) (?:softer|comfier|comfy|more comfortable|smoother|plusher|less (?:harsh|firm|stiff|bumpy))\b|\b(?:quieter|smoother|better|nicer|comfier|softer|plusher) ride\b|\bride (?:comfort|quality)\b|\b(?:too|very|really|so) (?:harsh|stiff|firm|bumpy|crashy)\b/;
-const MPG_Q=/\bmpg\b|\b(?:fuel |petrol )?econom(?:y|ical)\b|\bfuel (?:efficien\w*|saving)\b|\b(?:use|uses|using|burn|burns) less (?:fuel|petrol|diesel)\b|\bsave (?:on )?(?:fuel|petrol)\b/;
+const MPG_Q=/\bmpg\b|\bmiles (?:per|to the|a|to a) gallon\b|\b(?:fuel |petrol )?econom(?:y|ical)\b|\bfuel (?:efficien\w*|saving)\b|\b(?:use|uses|using|burn|burns) less (?:fuel|petrol|diesel)\b|\bsave (?:on )?(?:fuel|petrol)\b/;
 /* "What tyres does it have", "what size tyres", "tyre size?": the size for the wheels on the car now, nothing fitted (Car #285).
    "add track tyres", "stretched tyres", "low profile tyres" and "what tyres should I get" are not this. */
 const TYRE_Q=/\b(?:what|which|whats|what['’]s)\s+(?:size\s+(?:of\s+)?)?(?:tyres?|tires?)(?:\s+size)?\b(?!\s+(?:should|would|do you|are best|is best|to get|to buy|for|brands?|pressures?|psi|tread))|\b(?:what|which)\s+(?:size|sizes)\s+(?:(?:are|is)\s+)?(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\b(?!\s+(?:for|on|with))|^\s*(?:the\s+|its\s+|my\s+)?(?:tyres?|tires?)\s+sizes?\s*(?:\?|$|please|pls)|\bhow (?:big|wide|tall) are (?:the|its|my) (?:tyres?|tires?)\b/;
@@ -1282,7 +1282,10 @@ function comfortReply(low){
   const none={switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   if(MPG_Q.test(low)&&!COMFORT_Q.test(low)){
     const worse=[w&&w.size>car.wheel?"bigger wheels":"",d?"the drop":"",mods.widebody?"the wide arches":"",mods.spoiler?"the spoiler":""].filter(Boolean);
-    return {reply:`For better mpg, the standard car is hard to beat: keep the ${car.wheel}″ wheels, check the tyre pressures every month, take off roof racks you're not using and drive smoothly.`
+    /* "what mpg does it get", "fuel economy?": the figure first, then the tips (Car #356). "better mpg" gets just the tips. */
+    const ask=car.mpg&&!/\b(?:better|more|improv\w*|increas\w*|boost|sav\w*|less|worse|affect\w*|make|remap)\b/.test(low);
+    return {reply:(ask?`A standard ${car.model} does about ${car.mpg} mpg combined (an approximate official figure; expect less in town or when driven hard). `:"")
+      +`For better mpg, the standard car is hard to beat: keep the ${car.wheel}″ wheels, check the tyre pressures every month, take off roof racks you're not using and drive smoothly.`
       +(car.turbo?` A remap can help a little on a turbo car like the ${car.model}, but most people use the extra power, so it rarely saves fuel.`:` The ${car.model} has no turbo, so a remap won't help much here.`)
       +(worse.length?` On your build, ${worse.join(", ").replace(/, ([^,]*)$/," and $1")} use a bit more fuel.`:"")+" Nothing has been changed.",...none};
   }
