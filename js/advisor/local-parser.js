@@ -41,12 +41,14 @@ function colourNear(t,re){
 const COSMETIC_NEAR={"Sport steering wheel":/steering/,"Wheel spacers":/spacer/,"Low-profile tyres":/profile|tyre/,"Smoked headlights":/head/,"Smoked tail lights":/tail|rear/,"Coloured mirror caps":/mirror/,"Coloured badges":/badges?|emblems?/,"Caliper paint":/calipers?/,"Centre cap swap":/caps?\b/,"Floor mats":/mats?\b|edging/,"Bonnet wrap":/bonnet|hood/,"Seat covers":/seats?|upholster|covers?|leather|alcantara|interior/,"Dashboard trim":/dash/,"Coloured seat belts":/belts?/};
 // Drilled / grooved discs are their own upgrade (Car #238), so "drilled brake discs" doesn't also fit the big brake kit.
 const DISC_RE=/\b(?:(?:cross[- ]?)?drilled|grooved|slotted)(?:\s+(?:and|&|or)\s+(?:(?:cross[- ]?)?drilled|grooved|slotted))?\s+(?:brake\s+)?(?:discs?|rotors?)(?:\s+and\s+pads)?\b/g;
+// "Brake pads" / "new discs and pads" are a service-sized upgrade (Website #94), not the big brake kit.
+const PADS_RE=/(?<!\b(?:big|bigger|larger|upgraded?|drilled|grooved|slotted) )(?:\b(?:new|better|performance|uprated|sports?|fast[- ]road)\s+)?(?:\bbrake\s+(?:pads?|discs?|rotors?)(?:\s+(?:and|&)\s+(?:pads|discs|rotors))?|\bpads\s+(?:and|&)\s+discs|\bdiscs\s+(?:and|&)\s+pads|\bperformance pads)\b/g;
 const CALIPER_PAINT_RE=/calipers? paint|paint(?:ed)? (?:the |my )?(?:brake )?calipers?|painted (?:brake )?calipers?|calipers? (?:colou?r|painted)/;
 // "Yellow calipers" on its own is caliper paint; big brakes are asked for with big/kit/upgrade/BBK/Brembo/pistons or to stop better.
 // "big", "kit" and "upgrade" only count when they're about the calipers: in "red calipers, body kit" the kit is another part (Car #308).
 const BIG_BRAKE_RE=new RegExp(String.raw`\bbbk\b|brembo|\bpot\b|piston|stop better|stopping power|bigger brakes|\bcalipers?\s+(?:kit|upgrade)|\b(?:big|upgraded?)\s+(?:(?:to|my|the|some|new|front|rear|brakes?|gloss|satin|matte?|bright|dark|${COLOURS.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")})\s+){0,4}calipers?\b`);
 // "red brake calipers" is the calipers' colour (how Gemini's photo read words it), so "brake" just before "caliper" doesn't mean the kit.
-const isCaliperPaint=t=>CALIPER_PAINT_RE.test(t)||(/\bcalipers?\b/.test(t)&&!BIG_BRAKE_RE.test(t)&&!/\bbrakes?\b/.test(t.replace(/\bbrakes? (?=calipers?\b)/g,"")));
+const isCaliperPaint=t=>CALIPER_PAINT_RE.test(t)||(/\bcalipers?\b/.test(t)&&!BIG_BRAKE_RE.test(t)&&!/\bbrakes?\b/.test(t.replace(PADS_RE," ").replace(/\bbrakes? (?=calipers?\b)/g,"")));
 const SMOKED_HEAD_RE=/smoked? head ?lights?|head ?lights? (?:smoked|tinted)|tint(?:ed)? (?:the )?head ?lights?/;
 const SMOKED_TAIL_RE=/smoked? (?:tail|rear) ?lights?|(?:tail|rear) ?lights? (?:smoked|tinted)|tint(?:ed)? (?:the )?(?:tail|rear) ?lights?/;
 // The clause of a sentence that's about one part (so "red centre caps, chrome window trim" gives the caps red, not chrome).
@@ -943,7 +945,7 @@ function planParts(text){
   {const oldTune=!(reset||(switchCar&&switchCar!==state.car))&&state.mods.tune, tu=apply.find(a=>a.id==="tune");
    if(tu){if(pops||(!noPops&&oldTune&&oldTune.pops)) tu.params.pops=true;}
    else if(noPops&&oldTune&&oldTune.pops&&!remove.includes("tune")) add("tune",{stage:oldTune.stage});}
-  if(/brake|caliper|stop better|stopping power/.test(t.replace(DISC_RE," "))&&(apply.some(a=>a.id==="brakes")||!isCaliperPaint(t))&&!remove.includes("brakes")){const cc=colourNear(t,/brake|caliper/);const name=cc?(COLOURS.find(x=>x[1]===cc)||[""])[0]:"red";add("brakes",{caliper:Object.keys(CALIPER).find(k=>name.includes(k))||"red"});}
+  if(/brake|caliper|stop better|stopping power/.test(t.replace(DISC_RE," ").replace(PADS_RE," "))&&(apply.some(a=>a.id==="brakes")||!isCaliperPaint(t))&&!remove.includes("brakes")){const cc=colourNear(t,/brake|caliper/);const name=cc?(COLOURS.find(x=>x[1]===cc)||[""])[0]:"red";add("brakes",{caliper:Object.keys(CALIPER).find(k=>name.includes(k))||"red"});}
   // "tinted headlights" means smoked lights only, so hide tint words next to a lights word before looking for window tint.
   const tT=t.replace(/\btint(?:ed)?\s+(?:the\s+|my\s+)?(?:(?:head|tail|rear|front|fog)\s?)?lights?\b|\b(?:(?:head|tail|rear|front|fog)\s?)?lights?\s+tinted\b/g," ");
   if(/tint|\blimo\b|dark(er)? windows|windows? (?:a (?:bit|lot) |much |even )?dark(?:er)?\b|black(ed)?[- ]?out windows|privacy glass/.test(tT)&&!remove.includes("tint")){const notInch="(?!\\s*-?\\s*(?:inch|in\\b|\"|”|s\\b))"; // so "tint and 20 inch wheels" isn't read as 20% tint
@@ -1249,6 +1251,13 @@ function extraQReply(low){
     :`No, your ${car.model} has ${no}. Nothing has been changed. Say "${tryIt}" to try it.`;
   return {reply:r,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
 }
+/* "What tyres should I get", "best tyres": plain advice, nothing fitted (Website #94). */
+const TYRE_PICK_Q=/^\s*(?:what|which)\b(?!.*\b(?:pressures?|psi|size|colou?r)\b).*\b(?:tyres?|tires?)\b.*\b(?:should|shall|would you|are best|is best|to get|to buy)\b|^\s*(?:what (?:are|is) (?:the )?)?best (?:tyres?|tires?)\b/;
+function tyrePickReply(){
+  const car=CARS.find(x=>x.id===state.car), t=tyreFor(car,((state.mods||{}).wheels||{}).size||car.wheel);
+  const size=Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t;
+  return {reply:`For most road driving, get a well-reviewed performance summer tyre such as the Michelin Pilot Sport 4, Continental PremiumContact or Goodyear Eagle F1, or an all-season tyre if you drive through cold, wet winters. Your size is ${size}, about £600 for four fitted. Good tyres do more for grip and braking than most mods. Say "performance tyres" to add them to the build.`,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
+}
 function tyreReply(){
   const car=CARS.find(x=>x.id===state.car), w=(state.mods||{}).wheels, size=w&&w.size?w.size:car.wheel;
   const say=t=>Array.isArray(t)?`${t[0]} front and ${t[1]} rear`:t, now=tyreFor(car,size), std=tyreFor(car,car.wheel);
@@ -1483,6 +1492,7 @@ function localPlan(text){
   if(WORTH_Q.test(low)) return worthReply(low);
   if(ENGINE_Q.test(low)&&!PRICE_Q.test(low)) return engineReply();
   if(TYRE_Q.test(low)&&!PRICE_Q.test(low)) return tyreReply();
+  if(TYRE_PICK_Q.test(low)&&!PRICE_Q.test(low)) return tyrePickReply();
   if(PART_Q.test(low)&&!PRICE_Q.test(low)) return partQReply(low);
   if(VALUE_Q.test(low)&&!VALUE_NOT.test(low)) return {reply:VALUE_REPLY,switchCar:null,reset:false,apply:[],remove:[],notes:{}};
   if((COMFORT_Q.test(low)||MPG_Q.test(low))&&!PRICE_Q.test(low)) return comfortReply(low);
