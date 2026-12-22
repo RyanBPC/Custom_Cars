@@ -577,6 +577,10 @@ function planParts(text){
   const QUIET_RE=/\b(?:quiet(?:er)?|silent|less (?:loud|noisy)|toned?[- ]down)\s+(?:the\s+)?exhausts?\b|\bexhausts?\s+(?:a (?:bit|little|lot)\s+)?(?:quieter|less (?:loud|noisy))\b|\b(?:tone|turn)\s+(?:the\s+)?exhausts?\s+down\b|\bmake\s+(?:it|the car|her|him)\s+(?:a (?:bit|little|lot)\s+)?(?:quieter|less (?:loud|noisy))\b|\bquieter\s+please\b|\b(?:it'?s|its|it is|exhaust is|way)?\s*too (?:loud|noisy)\b/g;
   // "Get rid of everything", "take it all off", "make it standard again" mean back to stock, not the "everything" track build (Car #235).
   t=t.replace(/\b(?:get rid of|ditch|lose|bin|scrap)\s+(?:everything|it all|the lot|all (?:of )?(?:the |my |its )?(?:mods|parts|upgrades|extras))\b|\btake\s+(?:it all|everything|the lot|all (?:the |my )?(?:mods|parts|upgrades))\s+off\b|\bmake\s+(?:it|the car)\s+(?:standard|stock|original|normal|factory)\s+again\b/g," reset ");
+  // "Put the interior back to how it was" means back to standard. "Put it back how it was" is left alone: that's closer to an undo (Car #234, #323).
+  t=t.replace(/\b(?!(?:it|that|this|them)\b)([a-z]+)\s+back\s+to\s+(?:how|the way)\s+(?:it|they)\s+(?:was|were)(?:\s+(?:before|originally))?(?![a-z])/g,"$1 back to standard");
+  // "Put everything back to standard": "everything" goes with it, so it can't also fit the "everything" track build (Car #323).
+  t=t.replace(new RegExp(String.raw`(?:\b(?:put|take|set|bring|turn|change|switch|return|get|go)\s+)?\b${KEEP_ALL}\s+(?:goes\s+)?${KEEP_STD}(?![a-z-])(?:\s+again\b)?(?=\s*(?:$|[,.;!?]|(?:and|then|but|please|pls|now|for|on|mate|thanks|cheers)\b))`,"g"),(m,at)=>NOT_BACK.test(t.slice(0,at))?" , ":" reset ");
   // "Spoiler delete" / "add a rear wing delete" means taking the spoiler off, not fitting one (Car #259).
   t=t.replace(/\b(?:(?:add|fit|get|want|do|give it)\s+)?(?:an?\s+|the\s+|my\s+)?(?:rear\s+|boot\s+|back\s+)?(?:spoiler|wing)\s+delete\b/g," remove the spoiler ");
   // "Take the wheels off" / "take my spoiler off" means remove them, the same as "take off the wheels".
