@@ -59,7 +59,7 @@ const STUDS = { fiesta: 4 }; // wheel studs per car; anything not listed is 5
 function loadRim(style, carId) {
   if (PROCEDURAL[style]) { const n = STUDS[carId] || 5, k = style + "|" + n; return (cache[k] = cache[k] || Promise.resolve(proceduralRim(style, n))); }
   // Blender's up (Z) arrives as Y here, so the axle comes in along Y; turn it onto Z with the face towards +Z.
-  if (!(style in cache)) cache[style] = new GLTFLoader().loadAsync(`models/wheels/${style}.glb`).then(g => { g.scene.rotation.x = Math.PI / 2; if (FLIP.has(style)) g.scene.rotation.z = Math.PI; const holder = new THREE.Group(); holder.add(g.scene); return holder; }).catch(e => { console.warn("Wheel model missing:", style, e); return null; });
+  if (!(style in cache)) cache[style] = new GLTFLoader().loadAsync(`models/wheels/${style}.glb`).then(g => { g.scene.rotation.x = Math.PI / 2; if (FLIP.has(style)) g.scene.rotation.z = Math.PI; const holder = new THREE.Group(); holder.add(g.scene); return holder; }).catch(e => { console.warn("Wheel model missing:", style, e); delete cache[style]; return null; });
   return cache[style];
 }
 const ORIGINAL = /^(Rim|Hub|Tyre)$/; // the car's own wheel parts that a new wheel replaces
@@ -165,7 +165,8 @@ export async function fitWheels(rig, spec, low = 0) {
     return true;
   }
   const model = await loadRim(spec.style, rig.carId);
-  if (!model || rig.wheelKey !== key) return false; // missing file, or changed again while loading
+  if (rig.wheelKey !== key) return false;               // changed again while loading
+  if (!model) { rig.wheelKey = null; return false; }    // failed to load: forget it, so the next change tries again
   measure(rig);
   // The rim's own materials, recoloured in the chosen finish (bolts and centre caps keep theirs).
   // Finishes: gloss paint, matte (no clear coat), machined (bright diamond-cut metal) or mirror chrome.
