@@ -517,6 +517,9 @@ const MORE_MM_RE=/\b(?:another|an? (?:extra|further|additional)|extra|a further|
 const MORE_INCH_RE=/\b(?:another|an? (?:extra|further)|a further)\s+(?:(half) an? |(one|1)\s+)?inch\b(?!\s+(?:bigger|smaller|wheels?|rims?|alloys?))/;
 const MORE_LOW_RE=/\b(?:go|(?:make|get|bring|want|have) (?:it|the car|my car|her)|sit)\s+(?:(?:even|a bit|a little|a touch|slightly|still|much)\s+)*lower\b|\b(?:even|still|a bit|a little|a touch|slightly)\s+lower\b|\b(?:lower|drop|slam)\s+(?:it |the car |her )?(?:(?:even|a bit|a little|a touch|some|slightly|down)\s+)*(?:more|further|again)\b(?=\s*(?:$|[,.!?;]|and\b|then\b|please\b|but\b|with\b))/;
 const SIZE_GAP=String.raw`(?:(?!(?:and|with|but|then|plus|or|add|spoiler|wing|brakes?|exhaust|turbo|calipers?|kit|arches|splitter|diffuser|intake)\b)[a-z-]+\s+){0,2}`;
+const FINISH_END=String.raw`(?=\s*(?:$|[,.;!?]|(?:and|but|then|please|pls|too|instead|again|now)\b))`;
+const CHROME_AFTER_RE=new RegExp(String.raw`(?<!steering )\b(wheels?|rims?|alloys?)\s+(?:(?:in|to|to be)\s+)?chrome`+FINISH_END,"g");
+const CHROME_TO_RE=new RegExp(String.raw`\bchrome\s+(wheels?|rims?|alloys?)\s+(?:(?:to|for|into|in)\s+)?((?:(?:matte?|gloss|satin)\s+)?(?:${Object.keys(RIM_FINISH).filter(k=>!/chrome|-/.test(k)).join("|")}))(?:\s+(?:ones|wheels|rims|alloys))?`+FINISH_END,"g");
 const WHEEL_STEP_RE=new RegExp(String.raw`\b(bigger|larger|smaller)\s+${SIZE_GAP}(?:wheels?|rims?|alloys?)\b(?!\s+(?:arch|spacers?|nuts?))|(?<!steering )\b(?:wheels?|rims?|alloys?)\s+${SIZE_GAP}(bigger|larger|smaller)\b(?!\s+(?:spoiler|wing|brakes?|exhaust|turbo|calipers?|kit|arches|splitter|diffuser|intake)\b)`);
 function planParts(text){
   const keeping=keepPlan(text); if(keeping) return keeping;
@@ -525,6 +528,8 @@ function planParts(text){
   const off=keepOffPlan(text); if(off) return off;
   const leave=leavePlan(text); if(leave) return leave;
   let t=" "+paintNames(fixTypos(wheelBrands(text.toLowerCase())))+" "; const apply=[],remove=[]; let switchCar=null, reset=false;
+  // "Make the wheels chrome" is "chrome wheels", and "change the chrome wheels to black" is "black wheels" (Car #305).
+  t=t.replace(CHROME_AFTER_RE,"chrome $1").replace(CHROME_TO_RE,"$2 $1");
   // "Scoop on the bonnet" is the bonnet scoop; "carbon lip" / "carbon front lip" is the carbon-look front splitter (Car #267; on its own since Car #268).
   // "Carbon lip spoiler", "lip kit", "boot lip" keep their own meaning.
   // "Make the seats red", "make the interior red", "retrim the seats in red leather": the red leather Seat covers, like "red interior" (Car #279).
@@ -857,12 +862,12 @@ function planParts(text){
   const DRIFT_RE=/\bdrift(?:ing)?\s+(?:build|car|spec|setup|set up|missile|look)\b|\bmake it drift\b|\bfor drifting\b/g;
   if(DRIFT_RE.test(t)){t=t.replace(DRIFT_RE," coilovers lower it 30mm limited slip diff bucket seats ");notes.push(c.drive==="RWD"?`Drift build: coilovers, a limited slip diff and bucket seats. The ${c.model} is rear-wheel drive, so it's a proper drift base. Only drift on a track or at a drift day, never on the road.`:`Drift build: coilovers, a limited slip diff and bucket seats. The ${c.model} is ${c.drive==="AWD"?"all-wheel":"front-wheel"} drive, though, and real drift cars are rear-wheel drive, like the BMW 440i. Only drift on a track or at a drift day, never on the road.`);}
   // What's on the car now, unless this message clears it or switches car: "another 10mm" and "bigger wheels" work from it (Car #332).
-  const nowOn=reset||(switchCar&&switchCar!==state.car)?{}:state.mods||{}; let atLimit=false;
+  const nowOn=reset||(switchCar&&switchCar!==state.car)?{}:state.mods||{}; let atLimit=false, keepRim=false; // keepRim: the wheels change but their finish wasn't mentioned
   const track=/\b(track|full build|go wild|everything|race car|time attack|the (?:full )?works|go all out|all[- ]out)\b/.test(t);
   if(track){add("drop",{mm:35});add("brakes",{caliper:"red"});add("bodykit",{});add("spoiler",{type:"gt-wing"});add("wheels",{size:Math.min(21,c.wheel+1),style:"monoblock",finish:"gunmetal"});add("tune",{stage:2});add("exhaust",{});}
   // "Polished lips" alone: put a polished lip on the wheels already fitted, or on the default ones (Car #245).
   const lipOnly=/\bpolished lips?\b/.test(t)&&!/wheel|\brims?\b|alloy/.test(t), curW=state.mods&&state.mods.wheels;
-  if(lipOnly&&curW&&!remove.includes("wheels")) add("wheels",{...curW,lip:true});
+  if(lipOnly&&curW&&!remove.includes("wheels")) {add("wheels",{...curW,lip:true}); keepRim=true;}
   // "19s" on its own means 19-inch wheels.
   if((/\b(1[7-9]|2[01])s\b/.test(t)||(lipOnly&&!curW)||/wheel|\brims?\b|alloy/.test(t.replace(/steering wheel|wheel spacers?|wheel arch(es)?|fly ?wheels?|spare (?:wheel|tyre|tire)s?|space ?saver wheels?|(?:alloy|aluminium|aluminum) pedals?/g,"")))&&!remove.includes("wheels")){
     // Only take a size that has a unit ("19-inch", "19in", 19") or sits just before a wheel word ("19 bronze wheels"), so "20% tint" isn't read as 20-inch wheels.
@@ -885,6 +890,7 @@ function planParts(text){
       if(/\bbbs\b|spoke|mesh|cross|forged|mono|dish|turbo ?fan/.test(t)) named.style=style;
       if(fc||finish!=="gunmetal") named.finish=finish;
       if(lip) named.lip=true;
+      keepRim=!named.finish;
       if(size===w.size){atLimit=true; notes.push(`Your wheels are already ${size}″, the ${down?"smallest":"biggest"} size here, so I've kept that size.`);}
       if(size!==w.size||Object.keys(named).length) add("wheels",{...w,...named,size});
     }
@@ -1029,6 +1035,9 @@ function planParts(text){
   remove.push(...areaMods);
   if(spareOff) items=items.filter(i=>i.name!=="Space saver spare wheel");
   if(tipOff) items=items.filter(i=>i.name!=="Exhaust tip finish");
+  // New wheels in any other finish take the chrome finish (and its price) off with them (Car #305).
+  const newW=apply.find(a=>a.id==="wheels");
+  if(newW&&newW.params.finish!=="chrome"&&!keepRim) items=items.filter(i=>i.name!=="Chrome wheel finish");
   const removedCustom=items.length<had.length;
   // A cosmetic part asked for again in a new colour or finish ("tan seats" after "black seats") is changed, not doubled.
   for(const e of EXTRA_PARTS) if(COSMETIC_NEAR[e.name]&&e.re.test(t)&&items.some(i=>i.name===e.name&&i.text!==cosmeticText(e.name,t))) items=items.filter(i=>i.name!==e.name);
