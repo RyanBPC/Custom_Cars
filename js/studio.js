@@ -41,7 +41,25 @@ $("picker").addEventListener("click",e=>{const b=e.target.closest("button[data-c
 // Picking a brand loads its first model and shows the brand's other models to choose from.
 $("brandPicker").addEventListener("click",e=>{const b=e.target.closest("button[data-brand]");if(b&&car().make!==b.dataset.brand) switchCar(carsOf(b.dataset.brand)[0].id,true);});
 
+// The "Bring back your last build" button for the empty build sheet and the empty parts step ("" if there's nothing to bring back).
+function lastBuildBtn(){
+  if(!lastBuild) return "";
+  const k=CARS.find(c=>c.id===lastBuild.car), n=partCount(lastBuild.mods);
+  return ` <button type="button" class="btn sm last-build" data-last-build>Bring back your last build (${k.make} ${k.model}, ${n} part${n===1?"":"s"})</button>`;
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-last-build]"); if(!b||!lastBuild) return;
+  const inSheet=!!b.closest("#fitted"), last=lastBuild; lastBuild=null;
+  if(state.plateCar&&state.plateCar!==last.car) clearPlate();
+  state.car=last.car; state.mods=last.mods;
+  save(); renderStage(null,null); setSplit(50); renderInfo(); refreshDriveCar();
+  addAI(`Your ${car().make} ${car().model} build from last time is back.`);
+  // the button has gone, so move keyboard focus to what it brought back
+  const to=inSheet?$("fitted").querySelector("[data-remove]"):$("flowParts").querySelector("h2");
+  if(to){if(!inSheet)to.tabIndex=-1;to.focus({preventScroll:true});}
+});
 function renderInfo(){
+  if(Object.keys(state.mods).length) lastBuild=null; // a new build has started, so stop offering the old one
   const c=car();
   $("carTitle").textContent=c.make+" "+c.model;
   $("carSub").textContent=c.gen+" · "+c.engine+" · "+c.drive+((privateReg(state.mods)||state.plate)?" · "+(privateReg(state.mods)||state.plate):"");
@@ -64,7 +82,7 @@ function renderInfo(){
   }).join("");
   const ids=Object.keys(state.mods).sort((a,b)=>MODS[a].order-MODS[b].order);
   const pc=partCount(state.mods); $("modCount").textContent=pc+(pc===1?" part":" parts");
-  $("fitted").innerHTML=ids.length?ids.map(id=>`<li><div>${escHtml(modLabel(id,state.mods[id]))}<small>${MODS[id].cat}</small></div><span class="mono">${fmt(modPrice(id,state.mods[id],c))}</span><button class="x" type="button" data-remove="${id}" aria-label="Remove ${MODS[id].name}">×</button></li>`).join(""):`<li class="empty">Stock. Ask the advisor for your first upgrade.</li>`;
+  $("fitted").innerHTML=ids.length?ids.map(id=>`<li><div>${escHtml(modLabel(id,state.mods[id]))}<small>${MODS[id].cat}</small></div><span class="mono">${fmt(modPrice(id,state.mods[id],c))}</span><button class="x" type="button" data-remove="${id}" aria-label="Remove ${MODS[id].name}">×</button></li>`).join(""):`<li class="empty">Stock. Ask the advisor for your first upgrade.${lastBuildBtn()}</li>`;
   const bc=buildCost(c,state.mods);
   $("totals").innerHTML=`<div><span>Car, ${c.used?"used":"new"} (approx.)</span><span class="mono">${fmt(c.price)}</span></div><div><span>Parts and fitting</span><span class="mono">${fmt(bc)}</span></div><div class="grand"><span>Total</span><span class="mono">${fmt(c.price+bc)}</span></div>`;
   $("buyLink").href=forSaleUrl(c);

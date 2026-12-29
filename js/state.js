@@ -3,11 +3,13 @@
 /* ---------- state ---------- */
 // plateCar: the car id the plate belongs to, or null if we couldn't look the plate up.
 let state={car:"golf",mods:{},plate:"",plateCar:null};
+// The build from the last visit ({car,mods}), offered as "Bring back your last build" while the car is stock (Website #376).
+let lastBuild=null;
 // Saved builds used the old project name as their key; move them over once.
 try{const old=localStorage.getItem("modvista.build");if(old!==null){if(localStorage.getItem("customizacions.build")===null)localStorage.setItem("customizacions.build",old);localStorage.removeItem("modvista.build");}}catch(e){}
 // Every visit starts stock: parts only go on when the user asks in the chat. The car and plate are remembered.
-try{const s=JSON.parse(localStorage.getItem("customizacions.build")||"null");if(s&&CARS.some(c=>c.id===s.car)){state={car:s.car,mods:{},plate:s.plate||"",plateCar:CARS.some(c=>c.id===s.plateCar)?s.plateCar:null};}}catch(e){}
-function save(){try{localStorage.setItem("customizacions.build",JSON.stringify(state));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem("customizacions.build")||"null");if(s&&CARS.some(c=>c.id===s.car)){const had=m=>m&&typeof m==="object"&&Object.keys(m).length;if(had(s.mods))lastBuild={car:s.car,mods:s.mods};else if(s.last&&had(s.last.mods)&&CARS.some(c=>c.id===s.last.car))lastBuild={car:s.last.car,mods:s.last.mods};state={car:s.car,mods:{},plate:s.plate||"",plateCar:CARS.some(c=>c.id===s.plateCar)?s.plateCar:null};}}catch(e){}
+function save(){try{localStorage.setItem("customizacions.build",JSON.stringify(lastBuild?{...state,last:lastBuild}:state));}catch(e){}}
 const car=()=>CARS.find(c=>c.id===state.car);
 // How many parts a build has: each extra part (underglow, roll cage...) counts on its own, not as one "custom" part.
 function partCount(mods){mods=mods||{};return Object.keys(mods).reduce((n,id)=>n+(id==="custom"?((mods.custom&&Array.isArray(mods.custom.items))?mods.custom.items.length:0):1),0);}
@@ -36,6 +38,7 @@ function sanitize(id,p,c){
   }
 }
 function sanitizeAll(m,c){const o={};for(const k in m) if(ownKey(MODS,k)) o[k]=sanitize(k,m[k],c);return o;}
+try{if(lastBuild){lastBuild.mods=sanitizeAll(lastBuild.mods,CARS.find(c=>c.id===lastBuild.car));if(!partCount(lastBuild.mods))lastBuild=null;}}catch(e){lastBuild=null;}
 
 /* ---------- build links ---------- */
 // A copy of the parts with no number plate regs in it (Website #312); the car's own parts are left as they are.
@@ -63,6 +66,6 @@ function buildLink(){return location.origin+location.pathname+"?b="+buildCode()+
 // Opening a build link fits that build (checked by sanitizeAll), then tidies the address so a reload starts as normal.
 try{const code=new URLSearchParams(location.search).get("b");if(code){
   const j=JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,"+").replace(/_/g,"/")))));
-  if(j&&CARS.some(c=>c.id===j.c)&&j.m&&typeof j.m==="object"){if(j.c!==state.car){state.car=j.c;state.plate="";state.plateCar=null;}state.mods=withoutRegs(sanitizeAll(j.m,car()));window.fromBuildLink=true;}
+  if(j&&CARS.some(c=>c.id===j.c)&&j.m&&typeof j.m==="object"){if(j.c!==state.car){state.car=j.c;state.plate="";state.plateCar=null;}state.mods=withoutRegs(sanitizeAll(j.m,car()));window.fromBuildLink=true;lastBuild=null;}
   history.replaceState(null,"",location.pathname+location.hash);
 }}catch(e){}

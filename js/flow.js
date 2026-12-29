@@ -282,7 +282,7 @@ function renderParts() {
         <div class="part-product" data-i="${i}" hidden></div>
         <div class="part-shops"><span class="muted small">${x.item && SERVICE[x.item.name] ? "Get it done" : "Buy from"}</span>${shops(x.id, x.p, c, x.item).map(s => `<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)} ↗</a>`).join("")}</div>
       </div>
-    </article>`).join("") : `<p class="part-none muted">No parts yet. Pick some in step 2 and they'll show here with prices and shops.</p>`;
+    </article>`).join("") : `<p class="part-none muted">No parts yet. Pick some in step 2 and they'll show here with prices and shops.${lastBuildBtn()}</p>`;
   const parts = buildCost(c, state.mods);
   el("partTotal").hidden = !list.length;
   el("partTotal").innerHTML = `<div><span>${list.length} part${list.length === 1 ? "" : "s"}, typical fitted prices<span data-not-ebay hidden> (not the eBay prices)</span></span><b class="mono">${fmt(parts)}</b></div><div><span>${c.make} ${c.model}, ${c.used ? "used" : "new"} (approx.)</span><b class="mono">${fmt(c.price)}</b></div><div class="grand"><span>Total</span><b class="mono">${fmt(parts + c.price)}</b></div>`;

@@ -160,6 +160,8 @@ table.specs td.v{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .fitted li small{display:block;color:var(--muted);font-size:12px}
 .fitted .x{background:none;border:1px solid var(--line);border-radius:6px;width:26px;height:26px;cursor:pointer;color:var(--muted);line-height:1}
 .fitted .x:hover{color:var(--bad);border-color:var(--bad)}
+.last-build{white-space:normal;text-align:left}
+.fitted .last-build{grid-column:1/-1;justify-self:start}
 .empty{color:var(--muted);font-size:13.5px;padding:10px 0}
 .totals{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-size:13.5px}
 .totals div{display:flex;justify-content:space-between}
