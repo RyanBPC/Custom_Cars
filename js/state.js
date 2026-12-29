@@ -37,7 +37,12 @@ function sanitize(id,p,c){
     default: return {};
   }
 }
-function sanitizeAll(m,c){const o={};for(const k in m) if(ownKey(MODS,k)) o[k]=sanitize(k,m[k],c);return o;}
+function sanitizeAll(m,c){const o={};for(const k in m) if(ownKey(MODS,k)) o[k]=sanitize(k,m[k],c);
+  // Chrome wheels always carry their priced "Chrome wheel finish" extra, even from an old link or saved build (Car #306).
+  if(o.wheels&&o.wheels.finish==="chrome"&&!(o.custom&&o.custom.items.some(i=>i.name==="Chrome wheel finish"))){
+    const e=EXTRA_PARTS.find(x=>x.name==="Chrome wheel finish");
+    o.custom={items:[...(o.custom?o.custom.items:[]),{name:e.name,price:e.price,text:e.text}]};}
+  return o;}
 try{if(lastBuild){lastBuild.mods=sanitizeAll(lastBuild.mods,CARS.find(c=>c.id===lastBuild.car));if(!partCount(lastBuild.mods))lastBuild=null;}}catch(e){lastBuild=null;}
 
 /* ---------- build links ---------- */

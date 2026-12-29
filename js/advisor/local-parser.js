@@ -1207,7 +1207,7 @@ function questionReply(low){
   if(!info||!info.what) return warnOnly;
   const on=JSON.stringify(mods[a.id])===JSON.stringify(q);
   if(!on) priceAsked=part;
-  return {reply:(`${modLabel(a.id,q)}: ${info.what} ${info.effect||""} About £${Math.round(modPrice(a.id,q,car)).toLocaleString("en-GB")} fitted on the ${car.model}.${on?" It's already on your car.":' Say "add it" to try it.'}`+warn).replace(/\s+/g," "),priceQuestion:true,...none};
+  return {reply:(`${modLabel(a.id,q)}: ${info.what} ${info.effect||""} About £${Math.round(modPrice(a.id,q,car)+(a.id==="wheels"&&q.finish==="chrome"?EXTRA_PARTS.find(e=>e.name==="Chrome wheel finish").price:0)).toLocaleString("en-GB")} fitted on the ${car.model}.${on?" It's already on your car.":' Say "add it" to try it.'}`+warn).replace(/\s+/g," "),priceQuestion:true,...none};
 }
 /* Extra parts asked about ("is underglow worth it", "should i get bucket seats", "what is a roll cage"): explain and price them,
    fit nothing until "add it" (Car #126). Uses the Price list wording (EXTRA_SAY in sections.js) when it's loaded. */

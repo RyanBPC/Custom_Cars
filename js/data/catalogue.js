@@ -205,7 +205,8 @@ function modPrice(id,p,car){
     case "tune": return ({1:small?250:six?650:450,2:small?900:six?2600:1900,3:car.turbo?(six?7500:5500):4500})[p.stage];
     case "intake": return small?150:six?400:320;
     case "exhaust": return small?450:six?2200:1600;
-    case "wheels": return 1500+(p.size-17)*260+(p.style==="monoblock"?1400:0)+(p.style==="deep-dish"?500:0)+(p.style==="bbs-mesh"?600:0)+(p.finish==="chrome"?600:p.finish==="machined"?250:0)+(p.lip?200:0);
+    // Chrome isn't priced here: it's its own "Chrome wheel finish" row (Car #306), which sanitizeAll() makes sure is there.
+    case "wheels": return 1500+(p.size-17)*260+(p.style==="monoblock"?1400:0)+(p.style==="deep-dish"?500:0)+(p.style==="bbs-mesh"?600:0)+(p.finish==="machined"?250:0)+(p.lip?200:0);
     case "drop": return p.air?3500:p.springs?(small?220:300):small?750:six?1500:1350;
     case "brakes": return small?1300:six?3800:3400;
     case "bodykit": return small?850:1800;
