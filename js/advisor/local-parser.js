@@ -72,7 +72,7 @@ function cosmeticText(name,t){
   if(name==="Centre cap swap") return /chrome|silver/.test(t)?"chrome wheel centre caps":(c||"black")+" wheel centre caps";
   if(name==="Coloured badges") return (/body[- ]colou?r|colou?r[- ]?(?:coded|matched)/.test(t)?"body-coloured":c||"red")+" painted badges";
   if(name==="Coloured mirror caps") return (/body[- ]colou?r/.test(t)?"body-coloured":c||"red")+" wing mirror caps";
-  if(name==="Floor mats") return /rubber/.test(t)?"black rubber floor mats"+(/embroider/.test(t)?" with an embroidered badge":""):"black carpet floor mats with "+(c&&c!=="black"?c:"red")+" edging"+(/embroider/.test(t)?" and an embroidered badge":"");
+  if(name==="Floor mats") return /rubber/.test(t)?"black rubber floor mats"+(/embroider/.test(t)?" with an embroidered badge":""):"black carpet floor mats with "+(c&&(c!=="black"||/\bblack[- ](?:colou?red |contrast |stitched )?edg|edging (?:in |to )?black\b/.test(t))?c:"red")+" edging"+(/embroider/.test(t)?" and an embroidered badge":"");
   if(name==="Bonnet wrap") return /carbon/.test(t)?"a carbon-look vinyl wrap on the bonnet":"a "+(/matte?\b/.test(t)?"matte":/satin/.test(t)?"satin":"gloss")+" "+(c||"black")+" vinyl wrap on the bonnet";
   if(name==="Dashboard trim") return /alumin|brushed|metal/.test(t)?"brushed aluminium dashboard trim":/piano|gloss black/.test(t)?"piano black dashboard trim":/wood|walnut|oak/.test(t)?"wood dashboard trim":/painted|colou?r/.test(t)&&c?c+" painted dashboard trim":"carbon-fibre dashboard trim";
   // Seat covers: leather or Alcantara, one colour or two-tone (the first colour on the bolsters, the second on the centre panels).
