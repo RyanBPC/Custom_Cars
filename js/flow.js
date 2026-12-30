@@ -153,6 +153,12 @@ el("myPhoto").addEventListener("drop", e => {
   const f = e.dataTransfer.files[0]; if (!f) return;
   const dt = new DataTransfer(); dt.items.add(f); el("myPhotoFile").files = dt.files; el("myPhotoFile").dispatchEvent(new Event("change"));
 });
+// A file dropped anywhere else would make the browser open it in place of the site, losing the build.
+// Only files are blocked, so text can still be dragged into the chat box.
+for (const type of ["dragover", "drop"]) window.addEventListener(type, e => {
+  if (e.defaultPrevented || !e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = "none";
+});
 
 /* ---------- step 2: read the parts off a photo of a build you like ---------- */
 const LOOK_PROMPT = "Look at the modified car in this photo. List only the modifications you can actually see, in one line of plain English that a car configurator can read, for example: \"gloss black paint, 19 inch bronze deep dish wheels, lower it 35mm, carbon front splitter, ducktail spoiler, smoked lights, rear window tint\". Include the wheel size if you can judge it, the colour, the ride height, any spoiler or wing, body kit or widebody arches, stripes, tint and lights. Reply with that one line only.";
