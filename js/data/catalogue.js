@@ -259,6 +259,6 @@ function modInfo(id,p,car){
     case "stripes": return {what:"A shoulder-line racing stripe in "+colourName(p.colour).toLowerCase()+".",effect:"Motorsport styling. Removable without paint damage.",spec:"Cast vinyl, 90mm"};
     case "tint": return {what:"Film applied to the rear side windows and rear screen.",effect:"More privacy and less heat. UK law only allows dark tint on rear windows.",spec:p.vlt+"% light transmission, rear only"};
     case "custom": return {what:p.items.map(i=>i.name).join(", ")+".",effect:"Extra parts outside the main catalogue, shown on the 3D car. Make it a photo makes them look real."+(p.items.some(i=>i.name==="LED underglow")?" UK law: coloured underglow mustn't be lit on public roads (shows and private land only).":""),spec:p.items.map(i=>i.name+(i.price?" ("+fmt(i.price)+")":" (no price yet)")).join(", ")};
-    case "lights": return {what:"Smoked tint on head and tail light lenses.",effect:"A darker, meaner look. Lights must still pass MOT brightness tests.",spec:"Light smoke film, MOT-legal grade"};
+    case "lights": return {what:"Smoked tint on head and tail light lenses.",effect:"A darker, meaner look. Lights must still pass MOT brightness tests.",spec:"Light smoke film; fails the MOT if it clearly dims the headlights"};
   }
 }
