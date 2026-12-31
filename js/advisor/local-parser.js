@@ -69,7 +69,7 @@ function cosmeticText(name,t){
   const h=colourNear(t,name==="Floor mats"&&/edg/.test(t)?/edging/:COSMETIC_NEAR[name]), c=h&&(COLOURS.find(x=>x[1]===h)||[])[0];
   if(name==="Caliper paint") return (c||"red")+" painted brake calipers";
   if(name==="Coloured seat belts") return (c&&c!=="black"?c:"red")+" seat belt webbing";
-  if(name==="Centre cap swap") return /chrome|silver/.test(t)?"chrome wheel centre caps":(c||"black")+" wheel centre caps";
+  if(name==="Centre cap swap") return /chrome/.test(t)?"chrome wheel centre caps":(c||"black")+" wheel centre caps";
   if(name==="Coloured badges") return (/body[- ]colou?r|colou?r[- ]?(?:coded|matched)/.test(t)?"body-coloured":c||"red")+" painted badges";
   if(name==="Coloured mirror caps") return (/body[- ]colou?r/.test(t)?"body-coloured":c||"red")+" wing mirror caps";
   if(name==="Floor mats") return /rubber/.test(t)?"black rubber floor mats"+(/embroider/.test(t)?" with an embroidered badge":""):"black carpet floor mats with "+(c&&(c!=="black"||/\bblack[- ](?:colou?red |contrast |stitched )?edg|edging (?:in |to )?black\b/.test(t))?c:"red")+" edging"+(/embroider/.test(t)?" and an embroidered badge":"");

@@ -925,7 +925,7 @@ Object.assign(PARTS, {
   },
   // Centre caps: a coloured cap with a bright edge on each wheel's hub, set on the wheel face found by measuring.
   "Centre cap swap": (f, rig, s) => {
-    const t = textOf(s, "Centre cap swap"), col = /chrome|silver/.test(t) ? null : colourIn(t, "#111214");
+    const t = textOf(s, "Centre cap swap"), col = /chrome/.test(t) ? null : colourIn(t, "#111214");
     const mat = col ? new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.25, clearcoat: 1, metalness: 0.2 }) : mats().chrome;
     const ring = new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: 1, roughness: 0.15 });
     const g = new THREE.Group(), rc = new THREE.Raycaster();
