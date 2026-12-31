@@ -3,7 +3,6 @@
    The rest of the site talks to it only through window.Viewer3D (see the bottom of this file). */
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { GroundedSkybox } from "three/addons/objects/GroundedSkybox.js";
@@ -167,6 +166,30 @@ function makeContactShadow() {
   g.add(soft, core); return g; // a dark core right under the car plus a wide soft edge
 }
 
+/* A car photo studio for the paint to reflect: a dark room with a big soft light overhead, two long strip
+   lights running the length of the car on each side (the long highlight lines down the doors), a softer
+   light at each end and a little bounce off a mid-grey floor. Car length runs along x. */
+function makeStudioRoom() {
+  const room = new THREE.Scene();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 24), new THREE.MeshStandardMaterial({ color: 0x63676e, roughness: 1, side: THREE.BackSide }));
+  box.position.y = 6; room.add(box);
+  const floorBounce = new THREE.Mesh(new THREE.PlaneGeometry(30, 24), new THREE.MeshStandardMaterial({ color: 0x7a7d83, roughness: 1 }));
+  floorBounce.rotation.x = -Math.PI / 2; floorBounce.position.y = -0.98; room.add(floorBounce);
+  room.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.6));
+  const light = (w, h, strength, x, y, z, rx, ry) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(strength), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.rotation.set(rx, ry, 0); room.add(m);
+  };
+  light(12, 7, 6, 0, 12.9, 0, Math.PI / 2, 0);                     // big softbox overhead
+  for (const k of [1, -1]) {
+    light(14, 1.1, 11, 0, 5.2, k * 8, k * -0.5, 0);                     // long strip down each side, tilted at the car
+    light(14, 0.5, 7, 0, 2.2, k * 11.9, 0, 0);                        // low thin strip: a second line on the doors
+  }
+  light(2, 7, 5, 14.9, 4, 0, 0, Math.PI / 2);                        // front and back lights, softer
+  light(2, 7, 5, -14.9, 4, 0, 0, Math.PI / 2);
+  return room;
+}
+
 /* ---------- set-up (only when the 3D view is first opened) ---------- */
 function init(el) {
   container = el;
@@ -184,7 +207,7 @@ function init(el) {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d232b);
   pmrem = new THREE.PMREMGenerator(renderer);
-  studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // studio lighting, no download
+  studioEnv = pmrem.fromScene(makeStudioRoom(), 0.035).texture; // car-studio lighting, made here (no download)
   scene.environment = studioEnv;
   floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.85 }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
@@ -1057,7 +1080,7 @@ async function ptEnvironment() {
   if (envId && envId !== "photo") { const found = await loadEnv(envId); if (found) return found.tex; }
   if (!studioCube) {
     const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
-    new THREE.CubeCamera(0.1, 100, rt).update(renderer, new RoomEnvironment());
+    new THREE.CubeCamera(0.1, 100, rt).update(renderer, makeStudioRoom());
     studioCube = rt.texture;
   }
   return studioCube;
